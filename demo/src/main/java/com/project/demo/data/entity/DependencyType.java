@@ -1,4 +1,4 @@
-package com.project.demo.entity;
+package com.project.demo.data.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -14,23 +14,19 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "operating_systems")
+@Table(name = "dependency_types")
 @Getter
 @Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class OperatingSystem {
+public class DependencyType {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
 	@NotBlank
-	@Column(nullable = false)
-	private String name;
-
-	@NotBlank
-	@Column(nullable = false)
+	@Column(nullable = false, name = "type")
 	private String type;
 }

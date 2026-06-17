@@ -1,4 +1,5 @@
-package com.project.demo.entity;
+package com.project.demo.data.entity;
+
 
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
