@@ -19,7 +19,6 @@ import lombok.Setter;
 @EqualsAndHashCode
 public class ApplicationTechnologyId implements Serializable {
 
-	private static final long serialVersionUID = 1L;
 
 	@Column(name = "application_id")
 	private Long applicationId;
