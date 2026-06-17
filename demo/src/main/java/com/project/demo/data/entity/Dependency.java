@@ -1,4 +1,5 @@
-package com.project.demo.entity;
+package com.project.demo.data.entity;
+
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
