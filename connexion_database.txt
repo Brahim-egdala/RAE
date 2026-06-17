@@ -1,5 +1,12 @@
+# Connexion à la base de données Supabase
 spring.datasource.url=jdbc:postgresql://aws-0-eu-west-1.pooler.supabase.com:5432/postgres
 spring.datasource.username=postgres.zurehijvoununirfrgut
 spring.datasource.password=24068Supnum
+
+# Sécurité & Validation de la base de données
 spring.jpa.hibernate.ddl-auto=none
-server.port="de votre choix"
+#affiche les requêtes SQL dans la console pour le développement
+spring.jpa.show-sql=true
+
+# Port du serveur Spring Boot (ex: 8080)
+server.port=votre choix
