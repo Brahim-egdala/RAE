@@ -65,3 +65,4 @@ public class Application {
 	@Column(name = "logo_url")
 	private String logoUrl;
 }
+g
