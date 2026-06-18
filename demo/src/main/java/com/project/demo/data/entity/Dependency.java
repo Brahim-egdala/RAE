@@ -39,8 +39,7 @@ public class Dependency {
 	@JoinColumn(name = "target_application_id", nullable = false)
 	private Application targetApplication;
 
-	@NotNull
 	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "dependency_type_id", nullable = false)
+	@JoinColumn(name = "dependency_type_id")
 	private DependencyType dependencyType;
 }
