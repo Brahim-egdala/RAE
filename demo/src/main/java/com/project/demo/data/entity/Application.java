@@ -47,11 +47,12 @@ public class Application {
 	private LocalDate startDate;
 
 	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "organization_id")
+	@JoinColumn(name = "organization_id", nullable = false)
 	private Organization organization;
 
 	private String criticality;
 
+	@Column(unique = true)
 	private String code;
 
 	@Column(name = "production_date")

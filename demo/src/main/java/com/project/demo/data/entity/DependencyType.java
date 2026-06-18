@@ -27,6 +27,6 @@ public class DependencyType {
 	private Long id;
 
 	@NotBlank
-	@Column(nullable = false, name = "type")
+	@Column(nullable = false, unique = true, name = "type")
 	private String type;
 }
