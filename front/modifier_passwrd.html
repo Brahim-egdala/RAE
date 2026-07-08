@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="fr" class="mseu">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0,user-scalable=no ">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+
+
+  <link rel="shortcut icon" href="RAE.png" />
+
+
+  <meta name="theme-color" content="#31455D">
+  <meta name="msapplication-navbutton-color" content="#31455D">
+
+
+
+
+
+  
+
+
+
+
+
+  
+  
+  
+  
+  
+
+  
+  
+  
+  
+
+
+  <style>
+    :root {
+      --page-picture: url("back.png");
+    }
+
+    /* ===== AppBar : fond vert + bordure arrondie rouge ===== */
+    .header {
+      background: transparent !important;
+      background-color: transparent !important;
+      border: none !important;
+    }
+
+    .header::before,
+    .header::after {
+      display: none !important;
+    }
+
+    .nav-top {
+      background: #00A95C !important;
+      background-color: #00A95C !important;
+      border: 3px solid #D01C1F !important;
+      border-radius: 14px !important;
+      margin: 10px auto !important;
+      max-width: 98% !important;
+      box-shadow: 0 4px 18px rgba(208, 28, 31, 0.25) !important;
+    }
+
+    .nav-top::before,
+    .nav-top::after {
+      display: none !important;
+    }
+
+    /* Rendre absolument tout transparent à l'intérieur de la navbar */
+    .nav-top * {
+      background: transparent !important;
+      background-color: transparent !important;
+      border-color: transparent;
+      box-shadow: none !important;
+    }
+
+    /* Sauf les bordures actives ou spécifiques si besoin, mais on force le vert du conteneur parent */
+    .nav-top .nav-btn {
+      transition: all 0.3s ease-in-out;
+      border-bottom: 3px solid transparent !important;
+    }
+
+    .nav-top .nav-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .nav-top .nav-btn.active-nav {
+      border-bottom: 3px solid #ffffff !important;
+    }
+
+    .nav-top .nav-btn.active-nav .text {
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    /* ===== Footer : fond vert + bordure arrondie rouge ===== */
+    #footer-wrapper {
+      background: #00A95C !important;
+      background-color: #00A95C !important;
+      border: 3px solid #D01C1F !important;
+      border-radius: 14px !important;
+      margin: 20px auto 10px auto !important;
+      max-width: 98% !important;
+      box-shadow: 0 4px 18px rgba(208, 28, 31, 0.25) !important;
+    }
+
+    #footer-wrapper span {
+      color: #ffffff !important;
+    }
+      /* Supprimer le soulignement au hover sur les liens dans les boutons */
+    .btn-square--filled--core a,
+    .btn-square--filled--core a:hover,
+    .btn-square--filled--core a:focus,
+    .btn-square--filled--core a:active,
+    .btn-square--filled--second a,
+    .btn-square--filled--second a:hover,
+    .btn-square--filled--second a:focus,
+    .btn-square--filled--second a:active,
+    .btn-square--bordered--core a,
+    .btn-square--bordered--core a:hover,
+    .btn-square--bordered--core a:focus,
+    .btn-square--bordered--core a:active,
+    .btn-square--filled--core,
+    .btn-square--filled--second,
+    .btn-square--bordered--core {
+      text-decoration: none !important;
+      color: inherit !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+  </style>
+
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <!-- CSS consolidé -->
+  <link rel="stylesheet" href="bundle.css">
+
+  <!-- JS consolidé -->
+  <script src="bundle.js"></script>
+</head>
+
+<!-- STOP INCLUDING: html/prod/includes/parts/head.php -->
+
+<body class="no-js
+    class_group_intern not-front 
+  
+  
+  
+  page-connexion-technique
+  page-template-standard
+  section-connexion-technique
+  has-picture
+  
+  anonymous-user
+ authentic-page login-page
+
+  
+  anonymous
+
+">
+  <header class="header">
+    <!-- START INCLUDING: html/prod/includes/dist/cookies.php -->
+
+
+    <nav class="nav-top" style="background-color: #00A95C;">
+      <div class="custom-container">
+        <a href="#" id="logo-link"
+          style="display: flex; align-items: center; text-decoration: none; height: 100%; gap: 12px; padding-left: 5px;">
+          <img src="RAE.png"
+            style="height: 55px; width: 55px; object-fit: cover; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.2);"
+            alt="Logo">
+          <span
+            style="color: #ffffff; font-size: 1.8rem; font-weight: 800; letter-spacing: 1px; text-shadow: 1px 1px 3px rgba(0,0,0,0.5);">RAE</span>
+          <img src="RIM.svg" style="height: 55px; width: 55px; object-fit: cover; border-radius: 50%;" alt="Logo RIM">
+        </a>
+
+
+        <div class="fill"></div>
+        <a href="information_about.html" class="nav-contact nav-btn" title="Information RAE">
+          <span class="flexbox">
+            <span class="picto"></span>
+            <span class="text">Info RAE</span>
+          </span>
+        </a>
+        <div class="account-wrapper">
+          <a href="index.html" class="nav-contact nav-btn" title="Mon compte">
+            <span class="flexbox">
+              <span class="picto"></span>
+              <span class="text">Connexion</span>
+            </span>
+          </a>
+        </div>
+        <a href="contact.html" class="nav-contact nav-btn" title="contact">
+          <span class="flexbox">
+            <span class="picto"></span>
+            <span class="text">Contact</span>
+          </span>
+        </a>
+
+      </div>
+    </nav>
+
+  </header>
+  <main id="main-content">
+
+
+    <div class="bg-banner" style="background-image: url(back.png);"></div>
+
+    <div class="custom-container">
+      <section id="banner"
+        style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-top: 0px; padding-bottom: 20px; margin-top: -40px; gap: 0px;">
+        <img src="slogan_rim.svg" alt="Slogan RIM"
+          style="height: 100px; width: auto; max-width: 90%; filter: brightness(0) invert(1) drop-shadow(2px 4px 6px rgba(0,0,0,0.5));">
+        <a href="#"
+          style="text-decoration: none; color: #ffffff; font-size: 2.5rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; text-shadow: 2px 2px 8px rgba(0,0,0,0.7); margin-top: -15px;">Referentiel
+          des applications Services en mauritanie</a>
+      </section>
+    </div>
+    <!-- Contenu -->
+
+    <div class="bg-banner" style="background-image: url(back.png);"></div>
+
+    <div class="custom-container">
+      <div class="card-box page-demarche" style="margin-top: 120px;">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        <div class="large">
+
+          <div id="content" class="gru-content">
+
+
+            <div id="columns-wrapper">
+              <div id="columns" class="clearfix">
+
+
+
+
+
+
+
+
+
+
+
+
+
+                <!-- Formulaire principal : input Mail + bouton -->
+                <div class="clean-form-container" style="padding-bottom: 30px;">
+
+                  <form method="post" action="#" class="clean-form">
+
+                    <div id="id_email_p" style="margin-bottom: 20px;">
+                      <div class="title" id="id_email_title" style="margin-bottom: 6px;">
+                        <label for="id_email" style="font-weight: 600;">Mail :</label>
+                        <span title="Ce champ est obligatoire." class="required">*</span>
+                      </div>
+                      <div class="content">
+                        <input type="email" name="email" id="id_email" autocomplete="email" maxlength="256"
+                          aria-required="true" required style="width: 100%; max-width: 420px; display: block;">
+                      </div>
+                    </div>
+
+                    <!-- Bouton centré -->
+                    <div style="display: flex; justify-content: center; margin-top: 10px;">
+                      <button class="btn-square--filled--second" name="login-password-submit">
+                        <span class="flexbox">
+                          <span class="btn-text">Demande de changer mot de passe</span>
+                          <span class="btn-arrow"></span>
+                        </span>
+                      </button>
+                    </div>
+
+                  </form>
+                </div>
+
+                <!-- Bloc RÉINITIALISATION en dessous -->
+                <div class="clean-form-container" style="
+                  margin-top: 20px;
+                  border: 3px solid #D01C1F;
+                  border-radius: 8px;
+                  padding: 30px 30px 28px 30px;
+                  text-align: center;
+                  background: #ffffff;
+                  box-shadow: 0 4px 14px rgba(208, 28, 31, 0.12);
+                ">
+                  <!-- Icône décorative -->
+                  <div style="font-size: 2.2rem; margin-bottom: 10px;"></div>
+
+                  <h1 style="
+                    color: #31455D;
+                    font-size: 2rem;
+                    font-weight: 900;
+                    text-transform: uppercase;
+                    letter-spacing: 2px;
+                    margin: 0 0 16px 0;
+                  ">Réinitialisation</h1>
+
+                  <p style="
+                    color: #1a99d6;
+                    font-size: 2.05rem;
+                    margin: 0;
+                    line-height: 1.6;
+                    font-weight: 500;
+                  ">
+                    Saisissez votre adresse email. Nous vous enverrons un lien pour changer votre mot de passe.
+                  </p>
+                </div>
+              </div>
+
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+
+
+
+  </main>
+
+  <footer>
+
+
+    <div id="footer-wrapper">
+      <div id="footer">
+        <div class="combo-cell cell text-cell textcell ">
+          <div>
+
+
+
+
+
+
+
+            <div
+              style="display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px 0; gap: 15px;">
+              <span
+                style="font-size: 1.4rem; color: #555; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;">Organisé
+                par:</span>
+              <img alt="AN-ETAT"
+                style="height: 100px; width: auto; max-width: 100%; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);"
+                src="AN-ETAT.jpg" />
+            </div>
+
+          </div>
+        </div>
+
+
+
+
+
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
+
+
+

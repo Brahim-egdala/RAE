@@ -1,0 +1,20 @@
+{
+  "status": "commited",
+  "type": "backend",
+  "scope": "codebase",
+  "localEndpoint": "http://localhost:3000",
+  "backendAuthType": "basic token",
+  "backendUsername": "admin@rae.gov.mr",
+  "backendPassword": "admin@rae.gov.mr",
+  "executionArgs": {
+    "projectName": "front",
+    "projectPath": "c:\\Users\\hp\\Desktop\\RAE\\front",
+    "testIds": [],
+    "additionalInstruction": "",
+    "serverMode": "development",
+    "envs": {
+      "API_KEY": "sk-user-M1hTo76Bk45iqm8W_PBw0Bqy5tN1piakk-eH3W3QgwIAtrm9lcplOqDyQX1-QDl3SBdXwtp5PhhXBx2G5dgbavE_NSrKla1p5DNEgtlUc83lNWfUFYkr8e2waMSX33P56Pw"
+    }
+  },
+  "serverPort": 63394
+}

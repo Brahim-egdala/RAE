@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="fr" class="mseu">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0,user-scalable=no ">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <link rel="shortcut icon" href="RAE.png" />
+  <meta name="theme-color" content="#31455D">
+  <meta name="msapplication-navbutton-color" content="#31455D">
+
+  <style>
+    :root {
+      --page-picture: none;
+    }
+
+    body {
+      background-color: #f8f9fa;
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .header {
+      background: transparent !important;
+      background-color: transparent !important;
+      border: none !important;
+    }
+
+    .header::before,
+    .header::after {
+      display: none !important;
+    }
+
+    .nav-top {
+      background: #00A95C !important;
+      background-color: #00A95C !important;
+      border: 3px solid #D01C1F !important;
+      border-radius: 14px !important;
+      margin: 10px auto !important;
+      max-width: 98% !important;
+      box-shadow: 0 4px 18px rgba(208, 28, 31, 0.25) !important;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 15px;
+    }
+
+    .nav-top::before,
+    .nav-top::after {
+      display: none !important;
+    }
+
+    .nav-top * {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .dashboard-container {
+      display: flex;
+      gap: 20px;
+      padding: 0 1% 20px 1%;
+      margin-top: 10px;
+      max-width: 98%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .menu-item {
+      padding: 12px 15px;
+      color: #555;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .menu-item:hover {
+      background: #f1f3f5;
+    }
+
+    .menu-item.active {
+      background: #e8f5e9;
+      color: #00A95C;
+      font-weight: bold;
+    }
+
+    .menu-item .icon {
+      font-size: 1.2rem;
+    }
+
+    .profile-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+    }
+    .profile-overlay.active {
+      display: flex;
+    }
+    .profile-modal {
+      background: #00A95C;
+      border: 3px solid #D01C1F;
+      border-radius: 14px;
+      max-width: 480px;
+      width: 90%;
+      color: white;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      position: relative;
+      padding: 30px;
+      animation: fadeInDown 0.3s ease;
+    }
+    .profile-modal .close-btn {
+      position: absolute;
+      top: 12px; right: 16px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: white;
+      opacity: 0.8;
+      background: none;
+      border: none;
+      line-height: 1;
+    }
+    .profile-modal .close-btn:hover {
+      opacity: 1;
+    }
+    .profile-modal .avatar-large {
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      border: 3px solid white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #31455D;
+      color: white;
+      font-weight: bold;
+      font-size: 2rem;
+      margin: 0 auto 16px;
+    }
+    .profile-modal .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .profile-modal .info-item {
+      background: rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .profile-modal .info-item.full {
+      grid-column: 1 / -1;
+    }
+    .profile-modal .info-item label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      opacity: 0.7;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .profile-modal .info-item span {
+      font-size: 0.95rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .profile-modal .action-btn {
+      margin-top: 20px;
+      width: 100%;
+      padding: 12px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-radius: 10px;
+      background: transparent;
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .profile-modal .action-btn:hover {
+      background: rgba(255,255,255,0.15);
+    }
+    .profile-modal .org-desc {
+      font-size: 0.8rem;
+      opacity: 0.8;
+      margin-top: 4px;
+    }
+
+    .apps-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .apps-table th {
+      text-align: left;
+      padding: 14px 12px;
+      background: #f8f9fa;
+      color: #555;
+      font-weight: 600;
+      border-bottom: 2px solid #eee;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .apps-table td {
+      padding: 14px 12px;
+      border-bottom: 1px solid #f1f1f1;
+      color: #2c3e50;
+    }
+    .apps-table tr {
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .apps-table tr:hover {
+      background: #f0faf4;
+    }
+    .apps-table .status-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .apps-table .status-badge.active {
+      background: #e8f5e9;
+      color: #27ae60;
+    }
+    .apps-table .status-badge.inactive {
+      background: #fff3e0;
+      color: #f39c12;
+    }
+  </style>
+
+  <link rel="stylesheet" href="bundle.css">
+
+</head>
+
+<body>
+
+  <header class="header">
+    <nav class="nav-top">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <a href="index.html" style="display: flex; align-items: center; text-decoration: none; gap: 12px;">
+          <img src="RAE.png" style="height: 55px; width: 55px; object-fit: cover; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.2);" alt="Logo">
+          <span style="color: #ffffff; font-size: 1.8rem; font-weight: 800; letter-spacing: 1px; text-shadow: 1px 1px 3px rgba(0,0,0,0.5);">RAE</span>
+          <img src="RIM.svg" style="height: 55px; width: 55px; object-fit: cover; border-radius: 50%; background: white;" alt="Logo RIM">
+        </a>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; color: white;">
+        <div id="nav-user-photo" style="height: 50px; width: 50px; border-radius: 50%; border: 2px solid white; display: flex; align-items: center; justify-content: center; background: #31455D; color: white; font-weight: bold; font-size: 1.2rem;"></div>
+        <div style="display: flex; flex-direction: column; justify-content: center; line-height: 1.2;">
+          <span id="nav-user-name" style="font-weight: bold; font-size: 1rem;">Mohamed Ould Cheikh</span>
+          <span id="nav-user-email" style="font-size: 0.8rem; opacity: 0.9;">mohamed.ould@ministere.gov.mr</span>
+          <div style="display: flex; gap: 5px; margin-top: 4px;">
+            <span id="nav-user-role" style="font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,0.2); font-weight: bold;">Permission: Ministre</span>
+            <span id="nav-user-admin" style="font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; background: #27ae60; font-weight: bold;">Admin</span>
+          </div>
+        </div>
+        <div id="profile-arrow" style="cursor: pointer; padding: 5px; margin-left: 5px;">
+           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <div id="profile-modal-overlay" class="profile-overlay">
+    <div class="profile-modal">
+      <button class="close-btn" id="profile-modal-close">&times;</button>
+      <div class="avatar-large" id="modal-avatar">MC</div>
+      <div style="text-align:center;">
+        <div id="modal-name" style="font-size:1.3rem;font-weight:700;">-</div>
+        <div id="modal-email" style="opacity:0.85;font-size:0.9rem;margin-top:4px;">-</div>
+      </div>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>Rôle / Permission</label>
+          <span id="modal-role">-</span>
+        </div>
+        <div class="info-item">
+          <label>Organisation</label>
+          <span id="modal-org">-</span>
+        </div>
+        <div class="info-item full">
+          <label>Description de l'organisation</label>
+          <span id="modal-org-desc" class="org-desc">-</span>
+        </div>
+        <div class="info-item">
+          <label>ID Utilisateur</label>
+          <span id="modal-id">-</span>
+        </div>
+        <div class="info-item">
+          <label>Identifiant</label>
+          <span id="modal-email-id">-</span>
+        </div>
+      </div>
+      <button class="action-btn" id="modal-logout">Déconnexion</button>
+    </div>
+  </div>
+
+  <div class="dashboard-container">
+    <aside style="width: 260px; background: white; border-radius: 14px; padding: 20px; box-shadow: 0 4px 18px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 8px;">
+      <div class="menu-item" onclick="window.location.href='dashboard.html'" style="cursor:pointer;">
+        <span class="icon">🏠</span> <span>TABLEAU DE BORD</span>
+      </div>
+      <div class="menu-item active">
+        <span class="icon">📱</span> <span>APPLICATIONS</span>
+      </div>
+      <div class="menu-item" onclick="window.location.href='users.html'" style="cursor:pointer;">
+        <span class="icon">👤</span> <span>UTILISATEURS</span>
+      </div>
+      <div class="menu-item">
+        <span class="icon">🛡️</span> <span>RÔLES & PERMISSIONS</span>
+      </div>
+      <div class="menu-item">
+        <span class="icon">📈</span> <span>ACTIVITÉS</span>
+      </div>
+      <div class="menu-item">
+        <span class="icon">⚙️</span> <span>PARAMÈTRES</span>
+      </div>
+      <div class="menu-item">
+        <span class="icon">🎧</span> <span>SUPPORT</span>
+      </div>
+
+      <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid #eee; display: flex; align-items: center; gap: 15px;">
+        <img src="RIM.svg" style="height: 45px; width: 45px;">
+        <div style="font-size: 0.7rem; color: #555; line-height: 1.3;">
+          <strong style="color:#333;">RÉPUBLIQUE ISLAMIQUE<br>DE MAURITANIE</strong><br>
+          Honneur - Fraternité - Justice
+        </div>
+      </div>
+    </aside>
+
+    <main style="flex: 1; background: white; border-radius: 14px; padding: 30px; box-shadow: 0 4px 18px rgba(0,0,0,0.05);">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 25px;">
+        <div>
+          <h2 style="margin: 0; color: #2c3e50; font-size: 1.8rem;">Applications</h2>
+          <p style="margin: 5px 0 0 0; color: #7f8c8d;">Liste de toutes les applications référencées dans la plateforme.</p>
+        </div>
+        <div style="padding: 10px 15px; border: 1px solid #ddd; border-radius: 8px; color: #555; display: flex; align-items: center; gap: 8px; font-size: 0.9rem;">
+          📅 17 juin 2026
+        </div>
+      </div>
+
+      <div style="margin-bottom: 25px; position: relative;">
+        <div style="display: flex; gap: 10px; align-items: center; background: #f1f3f5; border-radius: 10px; padding: 5px 15px; border: 1px solid #e0e0e0;">
+          <span style="color: #999;">🔍</span>
+          <input type="text" id="search-input" placeholder="Rechercher une application par nom, catégorie, statut..." style="flex: 1; border: none; background: transparent; padding: 12px 0; font-size: 0.95rem; outline: none;">
+          <button id="search-btn" style="padding: 8px 20px; background: #00A95C; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold;">Rechercher</button>
+        </div>
+      </div>
+
+      <div id="loading-indicator" style="text-align: center; padding: 40px; color: #999;">Chargement des applications...</div>
+
+      <div id="table-wrapper" style="overflow-x: auto; display: none;">
+        <table class="apps-table">
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Catégorie</th>
+              <th>Organisation</th>
+              <th>Statut</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody id="apps-tbody"></tbody>
+        </table>
+      </div>
+
+      <div id="empty-message" style="display: none; text-align: center; padding: 60px 20px; color: #999; font-size: 1.1rem;">
+        Aucune application trouvée.
+      </div>
+
+      <div style="margin-top: 50px; padding-top: 20px; display: flex; justify-content: center; position: relative;">
+        <span style="font-size: 0.8rem; color: #999;">RAE - Référentiel des Applications et Services en Mauritanie</span>
+        <span style="position: absolute; right: 0; font-size: 0.8rem; color: #999;">© 2026 Tous droits réservés</span>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    var authUser = null;
+    var allApps = [];
+
+    document.addEventListener("DOMContentLoaded", function () {
+      var authUserStr = localStorage.getItem('authUser');
+      if (!authUserStr) {
+        window.location.href = "index.html";
+        return;
+      }
+
+      try {
+        authUser = JSON.parse(authUserStr);
+
+        var nameElements = [document.getElementById('nav-user-name')];
+        nameElements.forEach(function (el) {
+          if (el && authUser.fullName) el.textContent = authUser.fullName;
+        });
+
+        var emailElement = document.getElementById('nav-user-email');
+        if (emailElement && authUser.email) emailElement.textContent = authUser.email;
+
+        var photoEl = document.getElementById('nav-user-photo');
+        if (photoEl && authUser.fullName) {
+          var names = authUser.fullName.trim().split(/\s+/);
+          if (names.length >= 2) {
+            photoEl.textContent = (names[0][0] + names[1][0]).toUpperCase();
+          } else if (names[0]) {
+            photoEl.textContent = names[0].substring(0, 2).toUpperCase();
+          }
+        }
+
+        var roleElement = document.getElementById('nav-user-role');
+        if (roleElement && authUser.role) roleElement.textContent = 'Permission: ' + authUser.role;
+
+        var orgName = authUser.organization ? authUser.organization.name : '';
+        var adminBadge = document.getElementById('nav-user-admin');
+        if (adminBadge && orgName) adminBadge.textContent = orgName;
+
+        var userProfileArea = document.querySelector('#nav-user-name').parentElement;
+        if (userProfileArea) {
+          userProfileArea.style.cursor = 'pointer';
+          userProfileArea.addEventListener('click', function () {
+            if (confirm("Voulez-vous vous déconnecter ?")) {
+              localStorage.removeItem('authUser');
+              window.location.href = "index.html";
+            }
+          });
+        }
+
+        var arrowEl = document.getElementById('profile-arrow');
+        if (arrowEl) {
+          arrowEl.addEventListener('click', function (e) {
+            e.stopPropagation();
+            openProfileModal(authUser);
+          });
+        }
+      } catch (e) {
+        console.error("Erreur parsing utilisateur", e);
+        localStorage.removeItem('authUser');
+        window.location.href = "index.html";
+        return;
+      }
+
+      loadAllApps();
+
+      var searchInput = document.getElementById('search-input');
+      var searchBtn = document.getElementById('search-btn');
+
+      function handleSearch() {
+        var query = searchInput.value.trim().toLowerCase();
+        renderApps(query);
+      }
+
+      searchBtn.addEventListener('click', handleSearch);
+      searchInput.addEventListener('keyup', function (e) {
+        if (e.key === 'Enter') handleSearch();
+      });
+    });
+
+    function loadAllApps() {
+      fetch('/api/apps')
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          allApps = data.results || [];
+          document.getElementById('loading-indicator').style.display = 'none';
+          renderApps('');
+        })
+        .catch(function (err) {
+          console.error('Erreur chargement applications:', err);
+          document.getElementById('loading-indicator').textContent = 'Erreur lors du chargement des applications.';
+        });
+    }
+
+    function renderApps(query) {
+      var tbody = document.getElementById('apps-tbody');
+      var tableWrapper = document.getElementById('table-wrapper');
+      var emptyMsg = document.getElementById('empty-message');
+
+      var filtered = allApps;
+      if (query) {
+        filtered = allApps.filter(function (app) {
+          return (app.name && app.name.toLowerCase().includes(query)) ||
+                 (app.category && app.category.toLowerCase().includes(query)) ||
+                 (app.status && app.status.toLowerCase().includes(query)) ||
+                 (app.description && app.description.toLowerCase().includes(query)) ||
+                 (app.organization && app.organization.name && app.organization.name.toLowerCase().includes(query));
+        });
+      }
+
+      if (filtered.length === 0) {
+        tableWrapper.style.display = 'none';
+        emptyMsg.style.display = 'block';
+        return;
+      }
+
+      emptyMsg.style.display = 'none';
+      tableWrapper.style.display = 'block';
+
+      var html = '';
+      filtered.forEach(function (app) {
+        var orgName = app.organization ? app.organization.name : '-';
+        var statusClass = app.status && app.status.toLowerCase() === 'actif' ? 'active' : 'inactive';
+        var desc = app.description || '';
+        if (desc.length > 100) desc = desc.substring(0, 100) + '...';
+
+        html += '<tr onclick="window.location.href=\'app_detail.html?id=' + app.id + '\'">'
+          + '<td style="font-weight: 600; color: #2c3e50;">' + (app.name || '-') + '</td>'
+          + '<td>' + (app.category || '-') + '</td>'
+          + '<td>' + orgName + '</td>'
+          + '<td><span class="status-badge ' + statusClass + '">&#x25CF; ' + (app.status || '-') + '</span></td>'
+          + '<td style="color: #7f8c8d; font-size: 0.85rem;">' + desc + '</td>'
+          + '</tr>';
+      });
+      tbody.innerHTML = html;
+    }
+
+    function openProfileModal(user) {
+      if (!user) return;
+      var overlay = document.getElementById('profile-modal-overlay');
+      if (!overlay) return;
+
+      var names = (user.fullName || '').trim().split(/\s+/);
+      var initials = names.length >= 2 ? (names[0][0] + names[1][0]).toUpperCase() : (names[0] || '?').substring(0, 2).toUpperCase();
+
+      document.getElementById('modal-avatar').textContent = initials;
+      document.getElementById('modal-name').textContent = user.fullName || '-';
+      document.getElementById('modal-email').textContent = user.email || '-';
+      document.getElementById('modal-role').textContent = user.role || '-';
+      document.getElementById('modal-org').textContent = user.organization ? user.organization.name : '-';
+      document.getElementById('modal-org-desc').textContent = user.organization && user.organization.description ? user.organization.description : 'Aucune description';
+      document.getElementById('modal-id').textContent = user.id || '-';
+      document.getElementById('modal-email-id').textContent = user.email || '-';
+
+      overlay.classList.add('active');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var closeBtn = document.getElementById('profile-modal-close');
+      var overlay = document.getElementById('profile-modal-overlay');
+      if (closeBtn && overlay) {
+        closeBtn.addEventListener('click', function () {
+          overlay.classList.remove('active');
+        });
+        overlay.addEventListener('click', function (e) {
+          if (e.target === overlay) overlay.classList.remove('active');
+        });
+      }
+
+      var logoutBtn = document.getElementById('modal-logout');
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', function () {
+          if (confirm('Voulez-vous vous déconnecter ?')) {
+            localStorage.removeItem('authUser');
+            window.location.href = 'index.html';
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

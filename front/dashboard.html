@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+  <link rel="shortcut icon" href="RAE.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="bundle.css">
+  <title>RAE - Tableau de Bord</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html,
+    body {
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background: url('back.png') center/cover no-repeat fixed;
+      display: flex;
+      flex-direction: column
+    }
+
+    .header {
+      background: transparent !important;
+      border: none !important
+    }
+
+    .header::before,
+    .header::after {
+      display: none !important
+    }
+
+    .nav-top {
+      background: #00A95C !important;
+      border: 3px solid #D01C1F !important;
+      border-radius: 14px !important;
+      margin: 10px auto !important;
+      max-width: 98% !important;
+      box-shadow: 0 4px 18px rgba(208, 28, 31, .25) !important;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 15px;
+      flex-shrink: 0
+    }
+
+    .nav-top * {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none
+    }
+
+    .page-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 16px;
+      padding: 0 1% 12px 1%
+    }
+
+    .sidebar {
+      width: 235px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, .96);
+      border-radius: 16px;
+      padding: 16px 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .18);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      height: 100%;
+      overflow: hidden
+    }
+
+    .menu-item {
+      padding: 10px 13px;
+      color: #444;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: .88rem;
+      font-weight: 500;
+      transition: background .18s, color .18s;
+      text-decoration: none;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left
+    }
+
+    .menu-item:hover {
+      background: #e8f5e9;
+      color: #00A95C
+    }
+
+    .menu-item.active {
+      background: #e8f5e9;
+      color: #00A95C;
+      font-weight: 700
+    }
+
+    .menu-item .icon {
+      font-size: 1.1rem;
+      flex-shrink: 0
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid #e0e0e0;
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .sidebar-footer img {
+      height: 50px;
+      width: 50px;
+      flex-shrink: 0
+    }
+
+    .sidebar-footer-text {
+      font-size: .82rem;
+      color: #444;
+      line-height: 1.45
+    }
+
+    .sidebar-footer-text strong {
+      color: #222;
+      font-size: .84rem
+    }
+
+    .main-content {
+      flex: 1;
+      min-width: 0;
+      background: rgba(255, 255, 255, .93);
+      border-radius: 16px;
+      padding: 20px 26px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .15);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden
+    }
+
+    .page-section {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0
+    }
+
+    .page-section.active {
+      display: flex
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 14px
+    }
+
+    .stat-card {
+      padding: 15px;
+      border: 1px solid #eee;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      background: white
+    }
+
+    .stat-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.35rem;
+      flex-shrink: 0
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #2c3e50
+    }
+
+    .stat-label {
+      font-size: .76rem;
+      color: #7f8c8d;
+      line-height: 1.3
+    }
+
+    .chart-card {
+      flex: 1;
+      min-height: 0;
+      border: 1px solid #eee;
+      border-radius: 12px;
+      padding: 16px;
+      background: white;
+      display: flex;
+      flex-direction: column
+    }
+
+    .chart-area {
+      flex: 1;
+      min-height: 0;
+      position: relative
+    }
+
+    .search-wrap {
+      position: relative;
+      margin-bottom: 13px
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: #f1f3f5;
+      border-radius: 10px;
+      padding: 4px 14px;
+      border: 1px solid #e0e0e0
+    }
+
+    .search-bar input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 9px 0;
+      font-size: .9rem;
+      outline: none
+    }
+
+    .search-bar button {
+      padding: 7px 17px;
+      background: #00A95C;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold
+    }
+
+    #search-results {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, .1);
+      z-index: 1000;
+      max-height: 320px;
+      overflow-y: auto;
+      margin-top: 4px
+    }
+
+    .main-footer {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0
+    }
+
+    .main-footer span {
+      font-size: .76rem;
+      color: #aaa
+    }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #2c3e50;
+      margin-bottom: 6px
+    }
+
+    .section-sub {
+      color: #7f8c8d;
+      font-size: .9rem;
+      margin-bottom: 18px
+    }
+
+    .generic-card {
+      background: white;
+      border-radius: 12px;
+      border: 1px solid #eee;
+      padding: 30px;
+      text-align: center;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center
+    }
+
+    .generic-card .big-icon {
+      font-size: 4rem;
+      margin-bottom: 16px
+    }
+
+    .generic-card p {
+      color: #7f8c8d;
+      font-size: 1rem
+    }
+
+    .profile-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, .4);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center
+    }
+
+    .profile-overlay.active {
+      display: flex
+    }
+
+    .profile-modal {
+      background: #00A95C;
+      border: 3px solid #D01C1F;
+      border-radius: 14px;
+      max-width: 480px;
+      width: 90%;
+      color: white;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .3);
+      position: relative;
+      padding: 28px
+    }
+
+    .profile-modal .close-btn {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: white;
+      background: none;
+      border: none
+    }
+
+    .profile-modal .avatar-large {
+      width: 85px;
+      height: 85px;
+      border-radius: 50%;
+      border: 3px solid white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #31455D;
+      color: white;
+      font-weight: bold;
+      font-size: 2rem;
+      margin: 0 auto 14px
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px
+    }
+
+    .info-item {
+      background: rgba(255, 255, 255, .12);
+      border-radius: 10px;
+      padding: 11px 13px
+    }
+
+    .info-item.full {
+      grid-column: 1/-1
+    }
+
+    .info-item label {
+      font-size: .68rem;
+      text-transform: uppercase;
+      opacity: .7;
+      display: block;
+      margin-bottom: 3px
+    }
+
+    .info-item span {
+      font-size: .9rem;
+      font-weight: 600;
+      word-break: break-word
+    }
+
+    .action-btn {
+      margin-top: 18px;
+      width: 100%;
+      padding: 11px;
+      border: 2px solid rgba(255, 255, 255, .4);
+      border-radius: 10px;
+      background: transparent;
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, .15)
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="header">
+    <nav class="nav-top">
+      <div style="display:flex;align-items:center;gap:12px">
+        <a href="#" onclick="navigate('dashboard');return false"
+          style="display:flex;align-items:center;text-decoration:none;gap:12px">
+          <img src="RAE.png"
+            style="height:55px;width:55px;object-fit:cover;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.2)"
+            alt="Logo">
+          <span
+            style="color:#fff;font-size:1.8rem;font-weight:800;letter-spacing:1px;text-shadow:1px 1px 3px rgba(0,0,0,.5)">RAE</span>
+          <img src="RIM.svg" style="height:55px;width:55px;object-fit:cover;border-radius:50%;background:white"
+            alt="RIM">
+        </a>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;color:white">
+        <div id="nav-user-photo"
+          style="height:50px;width:50px;border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;background:#31455D;color:white;font-weight:bold;font-size:1.2rem">
+        </div>
+        <div style="display:flex;flex-direction:column;justify-content:center;line-height:1.2">
+          <span id="nav-user-name" style="font-weight:bold;font-size:1rem">-</span>
+          <span id="nav-user-email" style="font-size:.8rem;opacity:.9">-</span>
+          <div style="display:flex;gap:5px;margin-top:4px">
+            <span id="nav-user-role"
+              style="font-size:.7rem;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.2);font-weight:bold">-</span>
+            <span id="nav-user-admin"
+              style="font-size:.7rem;padding:2px 6px;border-radius:4px;background:#27ae60;font-weight:bold">Admin</span>
+          </div>
+        </div>
+        <div id="profile-arrow" style="cursor:pointer;padding:5px;margin-left:5px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Profile Modal -->
+  <div id="profile-modal-overlay" class="profile-overlay">
+    <div class="profile-modal">
+      <button class="close-btn" id="profile-modal-close">&times;</button>
+      <div class="avatar-large" id="modal-avatar">?</div>
+      <div style="text-align:center">
+        <div id="modal-name" style="font-size:1.3rem;font-weight:700">-</div>
+        <div id="modal-email" style="opacity:.85;font-size:.9rem;margin-top:4px">-</div>
+      </div>
+      <div class="info-grid">
+        <div class="info-item"><label>Rôle</label><span id="modal-role">-</span></div>
+        <div class="info-item"><label>Organisation</label><span id="modal-org">-</span></div>
+        <div class="info-item full"><label>Description</label><span id="modal-org-desc">-</span></div>
+        <div class="info-item"><label>ID</label><span id="modal-id">-</span></div>
+        <div class="info-item"><label>Email</label><span id="modal-email-id">-</span></div>
+      </div>
+      <button class="action-btn" id="modal-logout">Déconnexion</button>
+    </div>
+  </div>
+
+  <div class="page-body">
+    <!-- SIDEBAR (ne change jamais) -->
+    <aside class="sidebar">
+      <button class="menu-item active" id="menu-dashboard" onclick="navigate('dashboard')"><span
+          class="icon">🏠</span><span>TABLEAU DE BORD</span></button>
+      <button class="menu-item" id="menu-applications" onclick="navigate('applications')"><span
+          class="icon">📱</span><span>APPLICATIONS</span></button>
+      <button class="menu-item" id="menu-users" onclick="navigate('users')"><span
+          class="icon">👤</span><span>UTILISATEURS</span></button>
+      <button class="menu-item" id="menu-organizations" onclick="navigate('organizations')"><span
+          class="icon">🏢</span><span>ORGANISATIONS</span></button>
+      <button class="menu-item" id="menu-notifications" onclick="navigate('notifications')"><span
+          class="icon">🔔</span><span>NOTIFICATION</span></button>
+      <button class="menu-item" id="menu-contact" onclick="navigate('contact')"><span
+          class="icon">✉️</span><span>CONTACT</span></button>
+      <div class="sidebar-footer" style="order: 99; margin-top: auto;">
+        <img src="RIM.svg" alt="RIM">
+        <div class="sidebar-footer-text">
+          <strong>RÉPUBLIQUE ISLAMIQUE<br>DE MAURITANIE</strong><br>
+          Honneur - Fraternité - Justice
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT (change selon navigation) -->
+    <main class="main-content">
+
+      <!-- TABLEAU DE BORD -->
+      <section class="page-section active" id="section-dashboard">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+          <div>
+            <div style="font-size:1.65rem;font-weight:700;color:#2c3e50">Bienvenue, <span
+                id="welcome-user-name">-</span></div>
+            <div style="color:#7f8c8d;font-size:.9rem;margin-top:4px">Voici un aperçu de la plateforme des services et
+              applications en Mauritanie.</div>
+          </div>
+          <div
+            style="padding:9px 14px;border:1px solid #ddd;border-radius:8px;color:#555;display:flex;align-items:center;gap:8px;font-size:.87rem;background:white;flex-shrink:0">
+            📅 <span id="current-date">-</span></div>
+        </div>
+        <div class="search-wrap">
+          <div class="search-bar">
+            <span style="color:#999">🔍</span>
+            <input type="text" id="search-input" placeholder="Rechercher une application, un utilisateur...">
+            <button id="search-btn">Rechercher</button>
+          </div>
+          <div id="search-results"></div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#e8f5e9;color:#27ae60">📱</div>
+            <div>
+              <div id="stat-apps" class="stat-value">-</div>
+              <div class="stat-label">Applications<br>disponibles</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#e3f2fd;color:#2980b9">👤</div>
+            <div>
+              <div id="stat-users" class="stat-value">-</div>
+              <div class="stat-label">Utilisateurs<br>enregistrés</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#fff3e0;color:#f39c12">🛡️</div>
+            <div>
+              <div class="stat-value">12</div>
+              <div class="stat-label">Rôles définis</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#f3e5f5;color:#8e44ad">📊</div>
+            <div>
+              <div class="stat-value">256</div>
+              <div class="stat-label">Activités<br>ce mois</div>
+            </div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h3 style="margin:0;color:#2c3e50;font-size:1rem">Statistiques d'utilisation</h3>
+            <select
+              style="padding:5px 12px;border:1px solid #ddd;border-radius:6px;outline:none;color:#555;font-size:.78rem">
+              <option>7 derniers jours</option>
+            </select>
+          </div>
+          <div class="chart-area">
+            <div
+              style="position:absolute;left:0;top:0;height:100%;display:flex;flex-direction:column;justify-content:space-between;font-size:.7rem;color:#999;width:25px;align-items:flex-end;padding-right:8px">
+              <span>100</span><span>80</span><span>60</span><span>40</span><span>20</span><span>0</span></div>
+            <div
+              style="position:absolute;left:35px;right:0;top:0;height:100%;border-left:1px solid #f1f1f1;border-bottom:1px solid #f1f1f1">
+              <div style="position:absolute;width:100%;height:1px;background:#f5f5f5;top:20%"></div>
+              <div style="position:absolute;width:100%;height:1px;background:#f5f5f5;top:40%"></div>
+              <div style="position:absolute;width:100%;height:1px;background:#f5f5f5;top:60%"></div>
+              <div style="position:absolute;width:100%;height:1px;background:#f5f5f5;top:80%"></div>
+              <svg viewBox="0 0 400 220" style="width:100%;height:100%;overflow:visible" preserveAspectRatio="none">
+                <polyline fill="none" stroke="#2ecc71" stroke-width="2.5"
+                  points="0,180 66,130 133,70 200,50 266,30 333,25 400,100" />
+                <polyline fill="rgba(46,204,113,.12)" stroke="none"
+                  points="0,220 0,180 66,130 133,70 200,50 266,30 333,25 400,100 400,220" />
+                <circle cx="0" cy="180" r="4" fill="#2ecc71" />
+                <circle cx="66" cy="130" r="4" fill="#2ecc71" />
+                <circle cx="133" cy="70" r="4" fill="#2ecc71" />
+                <circle cx="200" cy="50" r="4" fill="#2ecc71" />
+                <circle cx="266" cy="30" r="4" fill="#2ecc71" />
+                <circle cx="333" cy="25" r="4" fill="#2ecc71" />
+                <circle cx="400" cy="100" r="4" fill="#2ecc71" />
+              </svg>
+            </div>
+            <div
+              style="position:absolute;bottom:-20px;left:35px;right:0;display:flex;justify-content:space-between;font-size:.7rem;color:#999">
+              <span>11 Juin</span><span>12 Juin</span><span>13 Juin</span><span>14 Juin</span><span>15
+                Juin</span><span>16 Juin</span><span>17 Juin</span>
+            </div>
+          </div>
+        </div>
+        <div class="main-footer"><span>RAE - Référentiel des Applications et Services en Mauritanie</span><span
+            style="position:absolute;right:0">© 2026 Tous droits réservés</span></div>
+      </section>
+
+      <!-- APPLICATIONS -->
+      <section class="page-section" id="section-applications">
+
+        <!-- VUE LISTE -->
+        <div id="apps-list-view" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-shrink:0">
+            <div>
+              <div class="section-title">📱 Applications</div>
+              <div class="section-sub" style="margin-bottom:0;font-size:1.1rem">Liste des applications disponibles sur la plateforme.</div>
+            </div>
+            <div id="apps-total-badge" style="background:#e8f5e9;color:#00A95C;font-weight:700;padding:8px 16px;border-radius:20px;font-size:1.1rem;flex-shrink:0"></div>
+          </div>
+
+          <!-- Barre de filtre rapide -->
+          <div style="display:flex;gap:12px;margin-bottom:18px;flex-shrink:0;flex-wrap:wrap">
+            <input id="apps-filter-input" type="text" placeholder="🔍  Filtrer les applications..." style="flex:1;min-width:200px;padding:12px 18px;border:1px solid #ddd;border-radius:8px;outline:none;font-size:1.05rem">
+            <select id="apps-filter-status" style="padding:12px 16px;border:1px solid #ddd;border-radius:8px;outline:none;font-size:1.05rem;color:#555">
+              <option value="">Tous les statuts</option>
+              <option value="active">Actif</option>
+              <option value="inactive">Inactif</option>
+              <option value="maintenance">Maintenance</option>
+            </select>
+            <select id="apps-filter-category" style="padding:12px 16px;border:1px solid #ddd;border-radius:8px;outline:none;font-size:1.05rem;color:#555">
+              <option value="">Toutes les catégories</option>
+            </select>
+          </div>
+
+          <!-- Grille des apps -->
+          <div id="apps-grid" style="flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;align-content:start;padding-right:8px;padding-bottom:20px"></div>
+        </div>
+
+        <!-- VUE DETAIL -->
+        <div id="apps-detail-view" style="display:none;flex-direction:column;flex:1;min-height:0;">
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-shrink:0">
+            <button onclick="showAppsList()" style="display:flex;align-items:center;gap:8px;padding:10px 20px;background:#00A95C;color:white;border:none;border-radius:10px;cursor:pointer;font-weight:700;font-size:1rem;flex-shrink:0">
+              ← Retour
+            </button>
+            <div>
+              <div id="app-detail-title" style="font-size:1.8rem;font-weight:700;color:#2c3e50"></div>
+              <div id="app-detail-subtitle" style="font-size:1.05rem;color:#7f8c8d;margin-top:4px"></div>
+            </div>
+            <div id="app-detail-status-badge" style="margin-left:auto;padding:8px 18px;border-radius:25px;font-weight:700;font-size:1rem;flex-shrink:0;letter-spacing:0.5px"></div>
+          </div>
+
+          <div style="flex:1;overflow-y:auto;padding-right:8px;display:flex;flex-direction:column;gap:18px">
+            
+            <!-- Ligne 1: Description + Infos clés -->
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:18px">
+              <div style="background:white;border:1px solid #eee;border-radius:12px;padding:24px">
+                <div style="font-weight:700;color:#2c3e50;font-size:1.15rem;margin-bottom:12px">📋 Description</div>
+                <p id="app-detail-desc" style="color:#555;font-size:1.05rem;line-height:1.7">—</p>
+              </div>
+              <div style="background:white;border:1px solid #eee;border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px">
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">🔖 Code & Version</div><div id="app-detail-code-version" style="color:#2c3e50;font-size:1.05rem;font-weight:700">—</div></div>
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">🏢 Organisation</div><div id="app-detail-org" style="color:#2c3e50;font-size:1.05rem;font-weight:700">—</div></div>
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">⚠️ Criticité</div><div id="app-detail-criticality" style="color:#2c3e50;font-size:1.05rem;font-weight:700">—</div></div>
+              </div>
+            </div>
+
+            <!-- Ligne 2: Environnement technique -->
+            <div style="background:white;border:1px solid #eee;border-radius:12px;padding:24px">
+              <div style="font-weight:700;color:#2c3e50;font-size:1.15rem;margin-bottom:16px">🖥️ Environnement & Technologies</div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px">
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">Hébergement</div><div id="app-detail-hosting" style="color:#2c3e50;font-size:1rem;font-weight:600">—</div></div>
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">Système d'Exploitation</div><div id="app-detail-os" style="color:#2c3e50;font-size:1rem;font-weight:600">—</div></div>
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">Date de Démarrage</div><div id="app-detail-start-date" style="color:#2c3e50;font-size:1rem;font-weight:600">—</div></div>
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">Mise en Production</div><div id="app-detail-prod-date" style="color:#2c3e50;font-size:1rem;font-weight:600">—</div></div>
+              </div>
+              <div id="app-detail-techs" style="display:flex;flex-wrap:wrap;gap:10px;padding-top:16px;border-top:1px solid #f1f1f1">
+                <span style="color:#999;font-size:1rem">Chargement des technologies...</span>
+              </div>
+            </div>
+
+            <!-- Ligne 3: Dépendances -->
+            <div style="background:white;border:1px solid #eee;border-radius:12px;padding:24px">
+              <div style="font-weight:700;color:#2c3e50;font-size:1.15rem;margin-bottom:16px">🔧 Dépendances de l'application</div>
+              <div id="app-detail-deps" style="display:flex;flex-wrap:wrap;gap:12px">
+                <span style="color:#999;font-size:1rem">Chargement des dépendances...</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- UTILISATEURS -->
+      <section class="page-section" id="section-users">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-shrink:0">
+          <div>
+            <div class="section-title">👤 Gérer les Utilisateurs</div>
+            <div class="section-sub" style="margin-bottom:0;font-size:1.1rem">Liste complète des utilisateurs enregistrés sur la plateforme.</div>
+          </div>
+          <div id="users-total-badge" style="background:#e3f2fd;color:#2980b9;font-weight:700;padding:8px 16px;border-radius:20px;font-size:1.1rem;flex-shrink:0">0 utilisateurs</div>
+        </div>
+        <!-- Barre de recherche utilisateurs -->
+        <div style="display:flex;gap:12px;margin-bottom:18px;flex-shrink:0;flex-wrap:wrap">
+          <input id="users-filter-input" type="text" placeholder="🔍  Rechercher un utilisateur..." style="flex:1;min-width:200px;padding:12px 18px;border:1px solid #ddd;border-radius:8px;outline:none;font-size:1.05rem">
+          <select id="users-filter-role" style="padding:12px 16px;border:1px solid #ddd;border-radius:8px;outline:none;font-size:1.05rem;color:#555">
+            <option value="">Tous les rôles</option>
+            <option value="ADMIN">Admin</option>
+            <option value="USER">Utilisateur</option>
+          </select>
+        </div>
+        <!-- Tableau des utilisateurs -->
+        <div style="flex:1;overflow-y:auto;border:1px solid #eee;border-radius:12px;background:white">
+          <table style="width:100%;border-collapse:collapse;font-size:.95rem">
+            <thead>
+              <tr style="background:#f8f9fa;border-bottom:2px solid #e0e0e0">
+                <th style="padding:14px 16px;text-align:left;font-weight:700;color:#2c3e50">ID</th>
+                <th style="padding:14px 16px;text-align:left;font-weight:700;color:#2c3e50">Nom complet</th>
+                <th style="padding:14px 16px;text-align:left;font-weight:700;color:#2c3e50">Email</th>
+                <th style="padding:14px 16px;text-align:left;font-weight:700;color:#2c3e50">Rôle</th>
+                <th style="padding:14px 16px;text-align:left;font-weight:700;color:#2c3e50">Organisation</th>
+                <th style="padding:14px 16px;text-align:center;font-weight:700;color:#2c3e50">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="users-table-body">
+              <tr><td colspan="6" style="padding:40px;text-align:center;color:#999">⏳ Chargement des utilisateurs...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ORGANISATIONS -->
+      <section class="page-section" id="section-organizations">
+        <!-- VUE LISTE ORG -->
+        <div id="org-list-view" style="display:flex;flex-direction:column;flex:1;min-height:0;width:100%">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-shrink:0">
+            <div>
+              <div class="section-title">🏢 Mon Organisation</div>
+              <div class="section-sub" style="margin-bottom:0;font-size:1.1rem">Gérez les applications de votre entité.</div>
+            </div>
+            <button onclick="showOrgAppForm()" style="background:#00A95C;color:white;border:none;padding:10px 20px;border-radius:8px;font-weight:700;font-size:1rem;cursor:pointer;box-shadow:0 4px 10px rgba(0,169,92,0.2)">+ Nouvelle Application</button>
+          </div>
+
+          <!-- Grille des apps de l'organisation -->
+          <div id="org-apps-grid" style="flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;align-content:start;padding-right:8px;padding-bottom:20px">
+            <!-- Dynamique -->
+          </div>
+        </div>
+
+        <!-- VUE DETAIL ORG -->
+        <div id="org-detail-view" style="display:none;flex-direction:column;flex:1;min-height:0;">
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-shrink:0">
+            <button onclick="showOrgList()" style="display:flex;align-items:center;gap:8px;padding:10px 20px;background:#00A95C;color:white;border:none;border-radius:10px;cursor:pointer;font-weight:700;font-size:1rem;flex-shrink:0">
+              ← Retour
+            </button>
+            <div style="flex:1">
+              <div id="org-detail-title" style="font-size:1.8rem;font-weight:700;color:#2c3e50"></div>
+              <div id="org-detail-subtitle" style="font-size:1.05rem;color:#7f8c8d;margin-top:4px"></div>
+            </div>
+            <button id="org-detail-edit-btn" style="background:#e8f4f8;color:#2980b9;border:1px solid #d4e6f1;padding:8px 16px;border-radius:8px;font-weight:700;cursor:pointer;font-size:1rem;margin-right:10px">
+              Éditer ✏️
+            </button>
+            <div id="org-detail-status-badge" style="padding:8px 18px;border-radius:25px;font-weight:700;font-size:1rem;flex-shrink:0;letter-spacing:0.5px"></div>
+          </div>
+
+          <div style="flex:1;overflow-y:auto;padding-right:8px;display:flex;flex-direction:column;gap:18px">
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:18px">
+              <div style="background:white;border:1px solid #eee;border-radius:12px;padding:24px">
+                <div style="font-weight:700;color:#2c3e50;font-size:1.15rem;margin-bottom:12px">📋 Description</div>
+                <p id="org-detail-desc" style="color:#555;font-size:1.05rem;line-height:1.7">—</p>
+              </div>
+              <div style="background:white;border:1px solid #eee;border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px">
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">🔖 Code & Version</div><div id="org-detail-code-version" style="color:#2c3e50;font-size:1.05rem;font-weight:700">—</div></div>
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">🏢 Organisation</div><div id="org-detail-org" style="color:#2c3e50;font-size:1.05rem;font-weight:700">—</div></div>
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">⚠️ Criticité</div><div id="org-detail-criticality" style="color:#2c3e50;font-size:1.05rem;font-weight:700">—</div></div>
+              </div>
+            </div>
+
+            <div style="background:white;border:1px solid #eee;border-radius:12px;padding:24px">
+              <div style="font-weight:700;color:#2c3e50;font-size:1.15rem;margin-bottom:16px">🖥️ Environnement & Technologies</div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px">
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">Hébergement</div><div id="org-detail-hosting" style="color:#2c3e50;font-size:1rem;font-weight:600">—</div></div>
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">Système d'Exploitation</div><div id="org-detail-os" style="color:#2c3e50;font-size:1rem;font-weight:600">—</div></div>
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">Date de Démarrage</div><div id="org-detail-start-date" style="color:#2c3e50;font-size:1rem;font-weight:600">—</div></div>
+                <div><div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:4px">Mise en Production</div><div id="org-detail-prod-date" style="color:#2c3e50;font-size:1rem;font-weight:600">—</div></div>
+              </div>
+              <div style="margin-bottom:20px">
+                <div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:8px">Technologies Utilisées</div>
+                <div id="org-detail-techs" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+              </div>
+              <div>
+                <div style="font-size:.85rem;text-transform:uppercase;color:#999;font-weight:700;margin-bottom:8px">Dépendances Sortantes</div>
+                <div id="org-detail-deps" style="display:flex;flex-direction:column;gap:6px"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VUE FORMULAIRE ORG -->
+        <div id="org-form-view" style="display:none;flex-direction:column;flex:1;min-height:0;width:100%">
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-shrink:0">
+            <button onclick="showOrgList()" style="background:#f1f1f1;color:#333;border:none;padding:10px 20px;border-radius:8px;font-weight:700;font-size:1rem;cursor:pointer">Annuler</button>
+            <div class="section-title" id="org-form-title" style="margin:0;font-size:1.6rem">Ajouter une Application</div>
+          </div>
+
+          <div style="background:white;border:1px solid #eee;border-radius:12px;flex:1;overflow-y:auto;padding:24px">
+            <form id="org-app-form" onsubmit="saveOrgApp(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+              <input type="hidden" id="org-form-id">
+              
+              <div style="grid-column:1/-1">
+                <label style="display:block;font-weight:700;margin-bottom:6px;color:#2c3e50">Nom de l'application *</label>
+                <input type="text" id="org-form-name" required style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;font-family:inherit;font-size:1rem">
+              </div>
+
+              <div style="grid-column:1/-1">
+                <label style="display:block;font-weight:700;margin-bottom:6px;color:#2c3e50">Description *</label>
+                <textarea id="org-form-desc" required style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;font-family:inherit;font-size:1rem;min-height:80px"></textarea>
+              </div>
+
+              <div>
+                <label style="display:block;font-weight:700;margin-bottom:6px;color:#2c3e50">Code interne *</label>
+                <input type="text" id="org-form-code" required placeholder="Ex: HR001" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;font-family:inherit;font-size:1rem">
+              </div>
+
+              <div>
+                <label style="display:block;font-weight:700;margin-bottom:6px;color:#2c3e50">Version</label>
+                <input type="text" id="org-form-version" placeholder="Ex: 1.0" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;font-family:inherit;font-size:1rem">
+              </div>
+
+              <div>
+                <label style="display:block;font-weight:700;margin-bottom:6px;color:#2c3e50">Statut *</label>
+                <select id="org-form-status" required style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;font-family:inherit;font-size:1rem">
+                  <option value="ACTIVE">Actif</option>
+                  <option value="MAINTENANCE">En maintenance</option>
+                  <option value="INACTIVE">Inactif</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="display:block;font-weight:700;margin-bottom:6px;color:#2c3e50">Criticité *</label>
+                <select id="org-form-criticality" required style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;font-family:inherit;font-size:1rem">
+                  <option value="LOW">Faible (LOW)</option>
+                  <option value="MEDIUM">Moyenne (MEDIUM)</option>
+                  <option value="HIGH">Haute (HIGH)</option>
+                  <option value="CRITICAL">Critique (CRITICAL)</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="display:block;font-weight:700;margin-bottom:6px;color:#2c3e50">Environnement *</label>
+                <select id="org-form-hosting" required style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;font-family:inherit;font-size:1rem">
+                  <option value="Cloud">Cloud</option>
+                  <option value="On Premise">On Premise</option>
+                  <option value="Hybrid">Hybride</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="display:block;font-weight:700;margin-bottom:6px;color:#2c3e50">Système d'exploitation (ID)*</label>
+                <input type="number" id="org-form-os" required placeholder="Ex: 1 pour Windows Server" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px;font-family:inherit;font-size:1rem">
+              </div>
+
+              <div style="grid-column:1/-1;text-align:right;margin-top:10px">
+                <button type="submit" style="background:#00A95C;color:white;border:none;padding:12px 24px;border-radius:8px;font-weight:800;font-size:1.05rem;cursor:pointer;box-shadow:0 4px 10px rgba(0,169,92,0.3)">Enregistrer l'application</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- NOTIFICATION -->
+      <section class="page-section" id="section-notifications">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-shrink:0">
+          <div>
+            <div class="section-title">🔔 Centre de Notifications</div>
+            <div class="section-sub" style="margin-bottom:0;font-size:1.1rem">Consultez et gérez vos notifications système.</div>
+          </div>
+          <div style="display:flex;gap:10px;flex-shrink:0">
+            <button onclick="markAllNotificationsRead()" style="background:#e8f5e9;color:#00A95C;border:1px solid #c8e6c9;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;font-size:.95rem">✓ Tout marquer comme lu</button>
+          </div>
+        </div>
+        <!-- Filtres notifications -->
+        <div style="display:flex;gap:10px;margin-bottom:18px;flex-shrink:0;flex-wrap:wrap">
+          <button class="notif-filter-btn active" onclick="filterNotifications('all',this)" style="padding:8px 18px;border-radius:20px;border:1px solid #ddd;background:#00A95C;color:white;font-weight:700;cursor:pointer;font-size:.9rem">Toutes</button>
+          <button class="notif-filter-btn" onclick="filterNotifications('unread',this)" style="padding:8px 18px;border-radius:20px;border:1px solid #ddd;background:white;color:#555;font-weight:600;cursor:pointer;font-size:.9rem">Non lues</button>
+          <button class="notif-filter-btn" onclick="filterNotifications('info',this)" style="padding:8px 18px;border-radius:20px;border:1px solid #ddd;background:white;color:#555;font-weight:600;cursor:pointer;font-size:.9rem">ℹ️ Info</button>
+          <button class="notif-filter-btn" onclick="filterNotifications('warning',this)" style="padding:8px 18px;border-radius:20px;border:1px solid #ddd;background:white;color:#555;font-weight:600;cursor:pointer;font-size:.9rem">⚠️ Alertes</button>
+          <button class="notif-filter-btn" onclick="filterNotifications('success',this)" style="padding:8px 18px;border-radius:20px;border:1px solid #ddd;background:white;color:#555;font-weight:600;cursor:pointer;font-size:.9rem">✅ Succès</button>
+        </div>
+        <!-- Liste des notifications -->
+        <div id="notifications-list" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:8px">
+          <!-- Notification exemple 1 -->
+          <div class="notif-item" data-type="info" data-read="false" style="background:white;border:1px solid #e0e0e0;border-radius:12px;padding:18px 20px;display:flex;align-items:flex-start;gap:14px;border-left:4px solid #3498db;cursor:pointer;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 4px 16px rgba(0,0,0,.06)'" onmouseout="this.style.boxShadow=''">
+            <div style="width:42px;height:42px;border-radius:10px;background:#e3f2fd;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0">ℹ️</div>
+            <div style="flex:1">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                <span style="font-weight:700;color:#2c3e50;font-size:1rem">Nouvelle application ajoutée</span>
+                <span style="font-size:.78rem;color:#999;flex-shrink:0">Il y a 2 heures</span>
+              </div>
+              <p style="color:#666;font-size:.9rem;margin:0;line-height:1.5">L'application "e-Service Citoyen" a été ajoutée à la plateforme par l'organisation ANETAT.</p>
+              <span style="display:inline-block;margin-top:8px;font-size:.75rem;padding:3px 10px;border-radius:12px;background:#e3f2fd;color:#2980b9;font-weight:600">Information</span>
+            </div>
+            <div style="width:10px;height:10px;border-radius:50%;background:#3498db;flex-shrink:0;margin-top:6px" title="Non lue"></div>
+          </div>
+          <!-- Notification exemple 2 -->
+          <div class="notif-item" data-type="warning" data-read="false" style="background:white;border:1px solid #e0e0e0;border-radius:12px;padding:18px 20px;display:flex;align-items:flex-start;gap:14px;border-left:4px solid #f39c12;cursor:pointer;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 4px 16px rgba(0,0,0,.06)'" onmouseout="this.style.boxShadow=''">
+            <div style="width:42px;height:42px;border-radius:10px;background:#fff3e0;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0">⚠️</div>
+            <div style="flex:1">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                <span style="font-weight:700;color:#2c3e50;font-size:1rem">Maintenance planifiée</span>
+                <span style="font-size:.78rem;color:#999;flex-shrink:0">Il y a 5 heures</span>
+              </div>
+              <p style="color:#666;font-size:.9rem;margin:0;line-height:1.5">Une maintenance est prévue le 28 juin 2026 de 22h à 02h pour la mise à jour du système.</p>
+              <span style="display:inline-block;margin-top:8px;font-size:.75rem;padding:3px 10px;border-radius:12px;background:#fff3e0;color:#e67e22;font-weight:600">Alerte</span>
+            </div>
+            <div style="width:10px;height:10px;border-radius:50%;background:#f39c12;flex-shrink:0;margin-top:6px" title="Non lue"></div>
+          </div>
+          <!-- Notification exemple 3 -->
+          <div class="notif-item" data-type="success" data-read="true" style="background:#fafafa;border:1px solid #e0e0e0;border-radius:12px;padding:18px 20px;display:flex;align-items:flex-start;gap:14px;border-left:4px solid #27ae60;cursor:pointer;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 4px 16px rgba(0,0,0,.06)'" onmouseout="this.style.boxShadow=''">
+            <div style="width:42px;height:42px;border-radius:10px;background:#e8f5e9;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0">✅</div>
+            <div style="flex:1">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                <span style="font-weight:700;color:#2c3e50;font-size:1rem">Mise à jour réussie</span>
+                <span style="font-size:.78rem;color:#999;flex-shrink:0">Hier</span>
+              </div>
+              <p style="color:#666;font-size:.9rem;margin:0;line-height:1.5">L'application "Portail RH" a été mise à jour vers la version 3.2 avec succès.</p>
+              <span style="display:inline-block;margin-top:8px;font-size:.75rem;padding:3px 10px;border-radius:12px;background:#e8f5e9;color:#27ae60;font-weight:600">Succès</span>
+            </div>
+          </div>
+          <!-- Notification exemple 4 -->
+          <div class="notif-item" data-type="info" data-read="true" style="background:#fafafa;border:1px solid #e0e0e0;border-radius:12px;padding:18px 20px;display:flex;align-items:flex-start;gap:14px;border-left:4px solid #3498db;cursor:pointer;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 4px 16px rgba(0,0,0,.06)'" onmouseout="this.style.boxShadow=''">
+            <div style="width:42px;height:42px;border-radius:10px;background:#e3f2fd;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0">ℹ️</div>
+            <div style="flex:1">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                <span style="font-weight:700;color:#2c3e50;font-size:1rem">Nouvel utilisateur inscrit</span>
+                <span style="font-size:.78rem;color:#999;flex-shrink:0">Il y a 2 jours</span>
+              </div>
+              <p style="color:#666;font-size:.9rem;margin:0;line-height:1.5">Un nouvel utilisateur "Mohamed Ahmed" s'est inscrit sur la plateforme RAE.</p>
+              <span style="display:inline-block;margin-top:8px;font-size:.75rem;padding:3px 10px;border-radius:12px;background:#e3f2fd;color:#2980b9;font-weight:600">Information</span>
+            </div>
+          </div>
+          <!-- Notification exemple 5 -->
+          <div class="notif-item" data-type="warning" data-read="true" style="background:#fafafa;border:1px solid #e0e0e0;border-radius:12px;padding:18px 20px;display:flex;align-items:flex-start;gap:14px;border-left:4px solid #f39c12;cursor:pointer;transition:box-shadow .2s" onmouseover="this.style.boxShadow='0 4px 16px rgba(0,0,0,.06)'" onmouseout="this.style.boxShadow=''">
+            <div style="width:42px;height:42px;border-radius:10px;background:#fff3e0;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0">⚠️</div>
+            <div style="flex:1">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+                <span style="font-weight:700;color:#2c3e50;font-size:1rem">Application inactive détectée</span>
+                <span style="font-size:.78rem;color:#999;flex-shrink:0">Il y a 3 jours</span>
+              </div>
+              <p style="color:#666;font-size:.9rem;margin:0;line-height:1.5">L'application "Système de Paie" est passée en statut inactif. Veuillez vérifier son état.</p>
+              <span style="display:inline-block;margin-top:8px;font-size:.75rem;padding:3px 10px;border-radius:12px;background:#fff3e0;color:#e67e22;font-weight:600">Alerte</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTACT -->
+      <section class="page-section" id="section-contact">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;flex-shrink:0">
+          <div>
+            <div class="section-title">✉️ Nous Contacter</div>
+            <div class="section-sub" style="margin-bottom:0;font-size:1.1rem">Envoyez-nous un message via le formulaire ci-dessous.</div>
+          </div>
+        </div>
+        <div style="flex:1;overflow-y:auto;display:flex;gap:24px;padding-right:8px">
+          <!-- Formulaire de contact -->
+          <div style="flex:2;background:white;border:1px solid #eee;border-radius:12px;padding:30px">
+            <form id="dashboard-contact-form" onsubmit="submitContactForm(event)">
+              <div style="margin-bottom:20px">
+                <label style="display:block;font-weight:700;margin-bottom:8px;color:#2c3e50;font-size:.95rem">Nom complet</label>
+                <input type="text" id="contact-name" placeholder="Votre nom complet" style="width:100%;padding:12px 16px;border:1px solid #ddd;border-radius:8px;font-size:1rem;font-family:inherit;outline:none;transition:border .2s" onfocus="this.style.borderColor='#00A95C'" onblur="this.style.borderColor='#ddd'">
+              </div>
+              <div style="margin-bottom:20px">
+                <label style="display:block;font-weight:700;margin-bottom:8px;color:#2c3e50;font-size:.95rem">Email <span style="color:#D01C1F">*</span></label>
+                <input type="email" id="contact-email" required placeholder="votre.email@exemple.com" style="width:100%;padding:12px 16px;border:1px solid #ddd;border-radius:8px;font-size:1rem;font-family:inherit;outline:none;transition:border .2s" onfocus="this.style.borderColor='#00A95C'" onblur="this.style.borderColor='#ddd'">
+              </div>
+              <div style="margin-bottom:20px">
+                <label style="display:block;font-weight:700;margin-bottom:8px;color:#2c3e50;font-size:.95rem">Sujet</label>
+                <select id="contact-subject" style="width:100%;padding:12px 16px;border:1px solid #ddd;border-radius:8px;font-size:1rem;font-family:inherit;outline:none;color:#555;transition:border .2s" onfocus="this.style.borderColor='#00A95C'" onblur="this.style.borderColor='#ddd'">
+                  <option value="">Choisir un sujet...</option>
+                  <option value="general">Question générale</option>
+                  <option value="technique">Problème technique</option>
+                  <option value="suggestion">Suggestion d'amélioration</option>
+                  <option value="partenariat">Demande de partenariat</option>
+                  <option value="autre">Autre</option>
+                </select>
+              </div>
+              <div style="margin-bottom:20px">
+                <label style="display:block;font-weight:700;margin-bottom:8px;color:#2c3e50;font-size:.95rem">Message <span style="color:#D01C1F">*</span></label>
+                <textarea id="contact-message" required rows="6" placeholder="Écrivez votre message ici..." style="width:100%;padding:12px 16px;border:1px solid #ddd;border-radius:8px;font-size:1rem;font-family:inherit;outline:none;resize:vertical;transition:border .2s" onfocus="this.style.borderColor='#00A95C'" onblur="this.style.borderColor='#ddd'"></textarea>
+              </div>
+              <button type="submit" style="background:#00A95C;color:white;border:none;padding:14px 30px;border-radius:10px;font-weight:800;font-size:1.05rem;cursor:pointer;box-shadow:0 4px 12px rgba(0,169,92,.3);transition:transform .15s,box-shadow .15s" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 18px rgba(0,169,92,.4)'" onmouseout="this.style.transform='';this.style.boxShadow='0 4px 12px rgba(0,169,92,.3)'">📩 Envoyer le message</button>
+            </form>
+          </div>
+          <!-- Informations de contact -->
+          <div style="flex:1;display:flex;flex-direction:column;gap:16px">
+            <div style="background:white;border:1px solid #eee;border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:20px">
+              <div style="font-weight:700;color:#2c3e50;font-size:1.15rem;margin-bottom:4px">📍 Informations</div>
+              <div style="display:flex;align-items:flex-start;gap:12px">
+                <div style="width:38px;height:38px;border-radius:10px;background:#e8f5e9;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">📧</div>
+                <div>
+                  <div style="font-weight:700;color:#2c3e50;font-size:.9rem">Email</div>
+                  <div style="color:#666;font-size:.88rem">contact@rae.gov.mr</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:12px">
+                <div style="width:38px;height:38px;border-radius:10px;background:#e3f2fd;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">📞</div>
+                <div>
+                  <div style="font-weight:700;color:#2c3e50;font-size:.9rem">Téléphone</div>
+                  <div style="color:#666;font-size:.88rem">+222 45 25 XX XX</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:12px">
+                <div style="width:38px;height:38px;border-radius:10px;background:#fff3e0;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">🏢</div>
+                <div>
+                  <div style="font-weight:700;color:#2c3e50;font-size:.9rem">Adresse</div>
+                  <div style="color:#666;font-size:.88rem">AN-ETAT, Nouakchott<br>République Islamique de Mauritanie</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:12px">
+                <div style="width:38px;height:38px;border-radius:10px;background:#f3e5f5;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">🕐</div>
+                <div>
+                  <div style="font-weight:700;color:#2c3e50;font-size:.9rem">Horaires</div>
+                  <div style="color:#666;font-size:.88rem">Dim - Jeu: 08h00 - 16h00</div>
+                </div>
+              </div>
+            </div>
+            <div style="background:linear-gradient(135deg,#00A95C,#00873a);border-radius:12px;padding:24px;color:white">
+              <div style="font-weight:700;font-size:1.1rem;margin-bottom:8px">💡 Besoin d'aide rapide ?</div>
+              <p style="font-size:.88rem;opacity:.9;line-height:1.5;margin:0">Consultez notre page d'information pour en savoir plus sur la plateforme RAE et ses services.</p>
+              <a href="information_about.html" style="display:inline-block;margin-top:14px;background:rgba(255,255,255,.2);color:white;padding:10px 20px;border-radius:8px;font-weight:700;text-decoration:none;font-size:.9rem;border:1px solid rgba(255,255,255,.3);transition:background .2s" onmouseover="this.style.background='rgba(255,255,255,.3)'" onmouseout="this.style.background='rgba(255,255,255,.2)'">En savoir plus →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    var authUser = null;
+    var _allApps = []; // cache des applications
+
+    // ============================================================
+    // ---- LOGIQUE SECTION ORGANISATIONS ----
+    var _orgApps = [];
+
+    function showOrgList() {
+      document.getElementById('org-form-view').style.display = 'none';
+      document.getElementById('org-detail-view').style.display = 'none';
+      document.getElementById('org-list-view').style.display = 'flex';
+      loadOrgApps();
+    }
+
+    function showOrgAppForm(appId) {
+      document.getElementById('org-list-view').style.display = 'none';
+      document.getElementById('org-detail-view').style.display = 'none';
+      document.getElementById('org-form-view').style.display = 'flex';
+      
+      var form = document.getElementById('org-app-form');
+      form.reset();
+      
+      if (appId) {
+        document.getElementById('org-form-title').textContent = 'Modifier l\'application';
+        var app = _orgApps.find(function(a) { return a.id === appId; });
+        if (app) {
+          document.getElementById('org-form-id').value = app.id;
+          document.getElementById('org-form-name').value = app.name || '';
+          document.getElementById('org-form-desc').value = app.description || '';
+          document.getElementById('org-form-code').value = app.code || '';
+          document.getElementById('org-form-version').value = app.version || '';
+          document.getElementById('org-form-status').value = app.status || 'ACTIVE';
+          document.getElementById('org-form-criticality').value = app.criticality || 'MEDIUM';
+          document.getElementById('org-form-hosting').value = app.hosting_environment || 'Cloud';
+          document.getElementById('org-form-os').value = app.operating_system_id || '';
+        }
+      } else {
+        document.getElementById('org-form-title').textContent = 'Nouvelle Application';
+        document.getElementById('org-form-id').value = '';
+      }
+    }
+
+    function editOrgApp(appId) {
+      showOrgAppForm(appId);
+    }
+
+    function loadOrgApps() {
+      var orgId = authUser.organization ? authUser.organization.id : null;
+      var grid = document.getElementById('org-apps-grid');
+      if (!orgId) {
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:20px;color:#999">Aucune organisation associée.</div>';
+        return;
+      }
+      
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:20px;color:#999">Chargement des applications...</div>';
+      
+      fetch('/api/applications/org/' + orgId)
+        .then(function(res) { return res.json(); })
+        .then(function(d) {
+          if (d.success) {
+            _orgApps = d.applications;
+            renderOrgAppsGrid();
+          } else {
+            fallbackLoadOrgApps(orgId);
+          }
+        })
+        .catch(function(e) {
+          fallbackLoadOrgApps(orgId);
+        });
+    }
+
+    function fallbackLoadOrgApps(orgId) {
+      fetch('/api/applications')
+        .then(function(res) { return res.json(); })
+        .then(function(d) {
+          if (d.success) {
+            _orgApps = d.applications.filter(function(a) { return a.organization && a.organization.id === orgId; });
+            renderOrgAppsGrid();
+          } else {
+            document.getElementById('org-apps-grid').innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:20px;color:#D01C1F">Erreur de chargement.</div>';
+          }
+        })
+        .catch(function(e) {
+          document.getElementById('org-apps-grid').innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:20px;color:#D01C1F">Erreur de chargement.</div>';
+        });
+    }
+
+    function renderOrgAppsGrid() {
+      var grid = document.getElementById('org-apps-grid');
+      if (_orgApps.length === 0) {
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:#999"><div style="font-size:2.5rem;margin-bottom:10px">🔍</div>Aucune application trouvée pour votre organisation.</div>';
+        return;
+      }
+      
+      grid.innerHTML = _orgApps.map(function(app) {
+        var statusColor = app.status === 'ACTIVE' ? '#00A95C' : (app.status === 'MAINTENANCE' ? '#e67e22' : '#D01C1F');
+        var statusBg = app.status === 'ACTIVE' ? '#e8f5e9' : (app.status === 'MAINTENANCE' ? '#fdf2e9' : '#fdecea');
+        var statusLabel = app.status === 'ACTIVE' ? 'Actif' : (app.status === 'MAINTENANCE' ? 'Maintenance' : (app.status || 'Inconnu'));
+        var orgName = app.organization ? app.organization.name : '—';
+        var depsCount = app.dependencies ? app.dependencies.length : 0;
+        
+        return '<div onclick="showOrgAppDetail(' + app.id + ')" style="background:white;border:1px solid #e0e0e0;border-radius:14px;padding:26px;cursor:pointer;transition:box-shadow .2s,transform .15s;display:flex;flex-direction:column;gap:12px;position:relative" onmouseover="this.style.boxShadow=\'0 8px 24px rgba(0,0,0,.08)\';this.style.transform=\'translateY(-3px)\'" onmouseout="this.style.boxShadow=\'\';this.style.transform=\'\'">'
+          + '<div style="display:flex;justify-content:space-between;align-items:flex-start">'
+          + '<div style="font-size:2.4rem">📱</div>'
+          + '<span style="background:' + statusBg + ';color:' + statusColor + ';font-size:.9rem;font-weight:800;padding:5px 14px;border-radius:20px;text-transform:uppercase;letter-spacing:0.5px">' + statusLabel + '</span>'
+          + '</div>'
+          + '<div style="font-weight:800;color:#1a252f;font-size:1.3rem;line-height:1.3">' + (app.name || '—') + '</div>'
+          + '<div style="color:#5c6873;font-size:1.05rem;line-height:1.5;flex:1;font-weight:500">' + (app.description ? (app.description.length > 80 ? app.description.substring(0,80) + '…' : app.description) : '—') + '</div>'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;border-top:1px solid #eee;padding-top:16px">'
+          + '<span style="font-size:.95rem;color:#7f8c8d;font-weight:700">🏢 ' + orgName + '</span>'
+          + '<button onclick="event.stopPropagation();editOrgApp('+app.id+')" style="background:#e8f4f8;color:#2980b9;border:1px solid #d4e6f1;padding:6px 12px;border-radius:6px;font-weight:700;cursor:pointer;font-size:.85rem;transition:background .2s" onmouseover="this.style.background=\'#d4e6f1\'" onmouseout="this.style.background=\'#e8f4f8\'">Éditer ✏️</button>'
+          + '</div>'
+          + '</div>';
+      }).join('');
+    }
+
+    function showOrgAppDetail(appId) {
+      document.getElementById('org-list-view').style.display = 'none';
+      document.getElementById('org-form-view').style.display = 'none';
+      document.getElementById('org-detail-view').style.display = 'flex';
+      
+      document.getElementById('org-detail-title').textContent = 'Chargement...';
+      document.getElementById('org-detail-subtitle').textContent = '...';
+      document.getElementById('org-detail-status-badge').textContent = '...';
+      document.getElementById('org-detail-desc').textContent = 'Chargement des détails...';
+
+      // Bouton Editer depuis la vue détail
+      var editBtn = document.getElementById('org-detail-edit-btn');
+      editBtn.onclick = function() { showOrgAppForm(appId); };
+
+      fetch('/api/applications/' + appId)
+        .then(function(res) { return res.json(); })
+        .then(function(d) {
+          if (!d.success) {
+            alert("Erreur: " + d.message);
+            showOrgList();
+            return;
+          }
+          var app = d.application;
+
+          document.getElementById('org-detail-title').textContent = app.name || '—';
+          document.getElementById('org-detail-subtitle').textContent = '🗂️ ' + (app.hosting_environment || 'Non défini');
+          document.getElementById('org-detail-desc').textContent = app.description || 'Aucune description disponible.';
+
+          document.getElementById('org-detail-code-version').textContent = (app.code || '—') + ' (v' + (app.version || '1.0') + ')';
+          document.getElementById('org-detail-org').textContent = app.organization ? app.organization.name : '—';
+          
+          var critColor = app.criticality === 'CRITICAL' ? '#D01C1F' : (app.criticality === 'HIGH' ? '#e67e22' : '#3498db');
+          document.getElementById('org-detail-criticality').innerHTML = '<span style="color:'+critColor+';font-weight:700">' + (app.criticality || '—') + '</span>';
+
+          var badge = document.getElementById('org-detail-status-badge');
+          var statusColor = app.status === 'ACTIVE' ? '#00A95C' : (app.status === 'MAINTENANCE' ? '#f39c12' : '#D01C1F');
+          var statusBg    = app.status === 'ACTIVE' ? '#e8f5e9'  : (app.status === 'MAINTENANCE' ? '#fff3e0'  : '#fdecea');
+          badge.textContent = app.status || 'INCONNU';
+          badge.style.background = statusBg;
+          badge.style.color = statusColor;
+
+          document.getElementById('org-detail-hosting').textContent = app.hosting_environment || '—';
+          document.getElementById('org-detail-os').textContent = app.operating_system || '—';
+          document.getElementById('org-detail-start-date').textContent = app.start_date || '—';
+          document.getElementById('org-detail-prod-date').textContent = app.production_date || '—';
+
+          var techsEl = document.getElementById('org-detail-techs');
+          if (app.technologies && app.technologies.length > 0) {
+            techsEl.innerHTML = app.technologies.map(function(t){
+              return '<span style="background:#e8f4f8;color:#2980b9;padding:4px 10px;border-radius:6px;font-size:.8rem;font-weight:600;border:1px solid #d4e6f1">💻 ' + t.name + ' (v' + t.version + ')</span>';
+            }).join('');
+          } else {
+            techsEl.innerHTML = '<span style="color:#999;font-size:.85rem">Aucune technologie enregistrée.</span>';
+          }
+
+          var depsEl = document.getElementById('org-detail-deps');
+          if (app.dependencies && app.dependencies.length > 0) {
+            depsEl.innerHTML = app.dependencies.map(function(d){
+              return '<div style="display:flex;align-items:center;justify-content:space-between;background:#f9fbfc;padding:10px 14px;border-radius:8px;border:1px solid #eee">'
+                + '<div style="font-weight:700;color:#2c3e50">' + d.target_app_name + '</div>'
+                + '<div style="background:#f1c40f;color:#856404;padding:2px 8px;border-radius:6px;font-size:.75rem;font-weight:800;text-transform:uppercase">' + d.dependency_type + '</div>'
+                + '</div>';
+            }).join('');
+          } else {
+            depsEl.innerHTML = '<span style="color:#999;font-size:.85rem">Aucune dépendance.</span>';
+          }
+        })
+        .catch(function(e) {
+          alert('Erreur de chargement des détails.');
+          showOrgList();
+        });
+    }
+
+    function saveOrgApp(e) {
+      e.preventDefault();
+      var id = document.getElementById('org-form-id').value;
+      var orgId = authUser.organization ? authUser.organization.id : null;
+
+      if (!orgId) { alert("Erreur: Organisation introuvable."); return; }
+
+      var payload = {
+        name: document.getElementById('org-form-name').value,
+        description: document.getElementById('org-form-desc').value,
+        code: document.getElementById('org-form-code').value,
+        version: document.getElementById('org-form-version').value,
+        status: document.getElementById('org-form-status').value,
+        criticality: document.getElementById('org-form-criticality').value,
+        hosting_environment: document.getElementById('org-form-hosting').value,
+        operating_system_id: document.getElementById('org-form-os').value,
+        organization_id: orgId
+      };
+
+      var url = id ? '/api/applications/' + id : '/api/applications';
+      var method = id ? 'PUT' : 'POST';
+
+      fetch(url, {
+        method: method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(d) {
+        if (d.success) {
+          alert('Application enregistrée avec succès !');
+          showOrgList();
+        } else {
+          alert('Erreur: ' + d.message);
+        }
+      })
+      .catch(function(e) {
+        console.error(e);
+        alert('Erreur serveur lors de la sauvegarde.');
+      });
+    }
+
+    // ============================================================
+    // Navigation SPA
+    // ============================================================
+    function navigate(page) {
+      document.querySelectorAll('.page-section').forEach(function (s) { s.classList.remove('active'); });
+      document.querySelectorAll('.menu-item').forEach(function (m) { m.classList.remove('active'); });
+      var sec = document.getElementById('section-' + page);
+
+      if (sec) sec.classList.add('active');
+      var btn = document.getElementById('menu-' + page);
+      if (btn) btn.classList.add('active');
+      // Charger les apps quand on navigue vers cette section
+      if (page === 'applications') {
+        loadApplications();
+      } else if (page === 'organizations') {
+        showOrgList();
+      } else if (page === 'users') {
+        loadUsers();
+      }
+    }
+
+    // ============================================================
+    // Applications : chargement depuis /api/applications
+    // ============================================================
+    function loadApplications() {
+      var grid = document.getElementById('apps-grid');
+      if (!grid) return;
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:#999"><div style="font-size:2.5rem;margin-bottom:10px">⏳</div>Chargement des applications...</div>';
+
+      fetch('/api/applications')
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          if (!d.success) {
+            grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:#D01C1F"><div style="font-size:2.5rem;margin-bottom:10px">⚠️</div>' + (d.message || 'Erreur de chargement') + '</div>';
+            return;
+          }
+          _allApps = d.applications || [];
+          // Remplir le filtre catégories dynamiquement
+          var cats = [...new Set(_allApps.map(function(a){ return a.category; }).filter(Boolean))];
+          var catSel = document.getElementById('apps-filter-category');
+          catSel.innerHTML = '<option value="">Toutes les catégories</option>';
+          cats.forEach(function(c){
+            catSel.innerHTML += '<option value="' + c + '">' + c + '</option>';
+          });
+          // Badge total
+          var badge = document.getElementById('apps-total-badge');
+          if (badge) badge.textContent = _allApps.length + ' application' + (_allApps.length > 1 ? 's' : '');
+          renderAppsGrid(_allApps);
+        })
+        .catch(function(){
+          grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:#D01C1F"><div style="font-size:2.5rem;margin-bottom:10px">❌</div>Erreur de connexion au serveur.</div>';
+        });
+    }
+
+    function renderAppsGrid(apps) {
+      var grid = document.getElementById('apps-grid');
+      if (!grid) return;
+      if (apps.length === 0) {
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px 0;color:#999"><div style="font-size:2.5rem;margin-bottom:10px">🔍</div>Aucune application trouvée.</div>';
+        return;
+      }
+      grid.innerHTML = apps.map(function(app){
+        var statusColor = app.status === 'ACTIVE' ? '#00A95C' : (app.status === 'MAINTENANCE' ? '#e67e22' : '#D01C1F');
+        var statusBg = app.status === 'ACTIVE' ? '#e8f5e9' : (app.status === 'MAINTENANCE' ? '#fdf2e9' : '#fdecea');
+        var statusLabel = app.status === 'ACTIVE' ? 'Actif' : (app.status === 'MAINTENANCE' ? 'Maintenance' : (app.status || 'Inconnu'));
+        var orgName = app.organization ? app.organization.name : '—';
+        var depsCount = app.dependencies ? app.dependencies.length : 0;
+        return '<div onclick="showAppDetail(' + app.id + ')" style="background:white;border:1px solid #e0e0e0;border-radius:14px;padding:26px;cursor:pointer;transition:box-shadow .2s,transform .15s;display:flex;flex-direction:column;gap:12px" onmouseover="this.style.boxShadow=\'0 8px 24px rgba(0,0,0,.08)\';this.style.transform=\'translateY(-3px)\'" onmouseout="this.style.boxShadow=\'\';this.style.transform=\'\'">'
+          + '<div style="display:flex;justify-content:space-between;align-items:flex-start">'
+          + '<div style="font-size:2.4rem">📱</div>'
+          + '<span style="background:' + statusBg + ';color:' + statusColor + ';font-size:.9rem;font-weight:800;padding:5px 14px;border-radius:20px;text-transform:uppercase;letter-spacing:0.5px">' + statusLabel + '</span>'
+          + '</div>'
+          + '<div style="font-weight:800;color:#1a252f;font-size:1.3rem;line-height:1.3">' + (app.name || '—') + '</div>'
+          + '<div style="color:#5c6873;font-size:1.05rem;line-height:1.5;flex:1;font-weight:500">' + (app.description ? (app.description.length > 80 ? app.description.substring(0,80) + '…' : app.description) : '—') + '</div>'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;border-top:1px solid #eee;padding-top:16px">'
+          + '<span style="font-size:.95rem;color:#7f8c8d;font-weight:700">🏢 ' + orgName + '</span>'
+          + '<span style="font-size:.95rem;color:#7f8c8d;background:#f4f6f7;padding:5px 12px;border-radius:12px;font-weight:700">🔧 ' + depsCount + ' dép.</span>'
+          + '</div>'
+          + '</div>';
+      }).join('');
+    }
+
+    function applyAppsFilter() {
+      var keyword = (document.getElementById('apps-filter-input').value || '').toLowerCase();
+      var status  = (document.getElementById('apps-filter-status').value || '').toLowerCase();
+      var cat     = (document.getElementById('apps-filter-category').value || '').toLowerCase();
+      var filtered = _allApps.filter(function(a){
+        var matchK = !keyword || (a.name||'').toLowerCase().includes(keyword) || (a.description||'').toLowerCase().includes(keyword);
+        var matchS = !status  || (a.status||'').toLowerCase() === status;
+        var matchC = !cat     || (a.category||'').toLowerCase() === cat;
+        return matchK && matchS && matchC;
+      });
+      renderAppsGrid(filtered);
+    }
+
+    function showAppDetail(appId) {
+      document.getElementById('apps-list-view').style.display = 'none';
+      var detailView = document.getElementById('apps-detail-view');
+      detailView.style.display = 'flex';
+      
+      // Mettre des placeholders pendant le chargement
+      document.getElementById('app-detail-title').textContent = 'Chargement...';
+      document.getElementById('app-detail-subtitle').textContent = '...';
+      document.getElementById('app-detail-status-badge').textContent = '...';
+      document.getElementById('app-detail-desc').textContent = 'Chargement des détails...';
+
+      fetch('/api/applications/' + appId)
+        .then(function(res) { return res.json(); })
+        .then(function(d) {
+          if (!d.success) {
+            alert("Erreur: " + d.message);
+            showAppsList();
+            return;
+          }
+          var app = d.application;
+
+          // Remplir les champs
+          document.getElementById('app-detail-title').textContent = app.name || '—';
+          document.getElementById('app-detail-subtitle').textContent = '🗂️ ' + (app.hosting_environment || 'Non défini');
+          document.getElementById('app-detail-desc').textContent = app.description || 'Aucune description disponible.';
+
+          document.getElementById('app-detail-code-version').textContent = (app.code || '—') + ' (v' + (app.version || '1.0') + ')';
+          document.getElementById('app-detail-org').textContent = app.organization ? app.organization.name : '—';
+          
+          var critColor = app.criticality === 'CRITICAL' ? '#D01C1F' : (app.criticality === 'HIGH' ? '#e67e22' : '#3498db');
+          document.getElementById('app-detail-criticality').innerHTML = '<span style="color:'+critColor+';font-weight:700">' + (app.criticality || '—') + '</span>';
+
+          var badge = document.getElementById('app-detail-status-badge');
+          var statusColor = app.status === 'ACTIVE' ? '#00A95C' : (app.status === 'MAINTENANCE' ? '#f39c12' : '#D01C1F');
+          var statusBg    = app.status === 'ACTIVE' ? '#e8f5e9'  : (app.status === 'MAINTENANCE' ? '#fff3e0'  : '#fdecea');
+          badge.textContent = app.status || 'INCONNU';
+          badge.style.background = statusBg;
+          badge.style.color = statusColor;
+
+          // Environnement technique
+          document.getElementById('app-detail-hosting').textContent = app.hosting_environment || '—';
+          document.getElementById('app-detail-os').textContent = app.operating_system || '—';
+          document.getElementById('app-detail-start-date').textContent = app.start_date || '—';
+          document.getElementById('app-detail-prod-date').textContent = app.production_date || '—';
+
+          // Technologies
+          var techsEl = document.getElementById('app-detail-techs');
+          if (app.technologies && app.technologies.length > 0) {
+            techsEl.innerHTML = app.technologies.map(function(t){
+              return '<span style="background:#e8f4f8;color:#2980b9;padding:4px 10px;border-radius:6px;font-size:.8rem;font-weight:600;border:1px solid #d4e6f1">💻 ' + t.name + ' (v' + t.version + ')</span>';
+            }).join('');
+          } else {
+            techsEl.innerHTML = '<span style="color:#999;font-size:.85rem">Aucune technologie enregistrée.</span>';
+          }
+
+          // Dépendances
+          var depsEl = document.getElementById('app-detail-deps');
+          if (app.dependencies && app.dependencies.length > 0) {
+            depsEl.innerHTML = app.dependencies.map(function(dep){
+              return '<div style="background:#f8f9fa;border:1px solid #eee;border-radius:8px;padding:10px 14px;display:flex;flex-direction:column;gap:4px">'
+                + '<span style="font-weight:700;color:#2c3e50;font-size:.85rem">🔗 ' + (dep.target_app_name || '—') + '</span>'
+                + '<span style="font-size:.75rem;color:#7f8c8d;text-transform:uppercase;font-weight:600">Type: ' + (dep.dependency_type || '—') + '</span>'
+                + '</div>';
+            }).join('');
+          } else {
+            depsEl.innerHTML = '<span style="color:#999;font-size:.85rem">Aucune dépendance enregistrée.</span>';
+          }
+
+        })
+        .catch(function(e) {
+          console.error(e);
+          document.getElementById('app-detail-desc').innerHTML = '<span style="color:#D01C1F">Erreur lors du chargement des détails.</span>';
+        });
+    }
+
+    function showAppsList() {
+      document.getElementById('apps-detail-view').style.display = 'none';
+      document.getElementById('apps-list-view').style.display = 'flex';
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+      var now = new Date();
+      var el = document.getElementById('current-date');
+      if (el) el.textContent = now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+
+      var str = localStorage.getItem('authUser');
+      if (!str) { window.location.href = 'index.html'; return; }
+      try {
+        authUser = JSON.parse(str);
+        ['nav-user-name', 'welcome-user-name'].forEach(function (id) {
+          var e = document.getElementById(id); if (e && authUser.fullName) e.textContent = authUser.fullName;
+        });
+        var ee = document.getElementById('nav-user-email'); if (ee && authUser.email) ee.textContent = authUser.email;
+        var pe = document.getElementById('nav-user-photo');
+        if (pe && authUser.fullName) { var ns = authUser.fullName.trim().split(/\s+/); pe.textContent = ns.length >= 2 ? (ns[0][0] + ns[1][0]).toUpperCase() : ns[0].substring(0, 2).toUpperCase(); }
+        var re = document.getElementById('nav-user-role'); if (re && authUser.role) re.textContent = 'Permission: ' + authUser.role;
+        var org = authUser.organization ? authUser.organization.name : ''; var ab = document.getElementById('nav-user-admin'); if (ab && org) ab.textContent = org;
+        document.getElementById('profile-arrow').addEventListener('click', function (e) { e.stopPropagation(); openProfileModal(authUser); });
+
+        // Gestion du menu selon le rôle
+        var menuType = authUser._menuType || 'user';
+        var menuDashboard = document.getElementById('menu-dashboard');
+        var menuApps = document.getElementById('menu-applications');
+        var menuUsers = document.getElementById('menu-users');
+        var menuOrg = document.getElementById('menu-organizations');
+        var menuNotifs = document.getElementById('menu-notifications');
+        var menuContact = document.getElementById('menu-contact');
+
+        if (menuType === 'admin') {
+          menuUsers.style.display = '';
+          menuOrg.style.display = '';
+          menuNotifs.style.display = '';
+          menuContact.style.display = '';
+
+          menuOrg.querySelectorAll('span')[1].textContent = 'ORGANISATIONS';
+
+          // Ordre Admin
+          menuDashboard.style.order = '1';
+          menuApps.style.order = '2';
+          menuOrg.style.order = '3';
+          menuContact.style.order = '4';
+          menuUsers.style.order = '5';
+          menuNotifs.style.order = '6';
+        } else {
+          menuUsers.style.display = 'none';
+          menuOrg.style.display = '';
+          menuNotifs.style.display = 'none';
+          menuContact.style.display = '';
+
+          menuOrg.querySelectorAll('span')[1].textContent = 'APPLICATIONS ORGANISATION';
+
+          // Ordre User
+          menuDashboard.style.order = '1';
+          menuOrg.style.order = '2';
+          menuApps.style.order = '3';
+          menuContact.style.order = '4';
+        }
+      } catch (e) { localStorage.removeItem('authUser'); window.location.href = 'index.html'; return; }
+
+      fetchStats();
+
+      var si = document.getElementById('search-input'), sb = document.getElementById('search-btn'), sr = document.getElementById('search-results');
+      function doSearch() {
+        var q = si.value.trim(); if (!q) { sr.style.display = 'none'; return; }
+        var url = '/api/search?q=' + encodeURIComponent(q);
+        if (authUser && authUser.organization) url += '&orgId=' + authUser.organization.id;
+        fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+          var res = d.results || [];
+          sr.innerHTML = res.length === 0 ? '<div style="padding:15px;color:#999;text-align:center">Aucun résultat</div>' : res.map(function (a) { return '<div onclick="window.location.href=\'app_detail.html?id=' + a.id + '\'" style="padding:12px 15px;border-bottom:1px solid #f1f1f1;cursor:pointer" onmouseover="this.style.background=\'#f8f9fa\'" onmouseout="this.style.background=\'\'"><div style="font-weight:bold;color:#2c3e50">' + a.name + '</div><div style="font-size:.8rem;color:#7f8c8d">' + (a.description || '') + '</div></div>'; }).join('');
+          sr.style.display = 'block';
+        }).catch(function () { sr.innerHTML = '<div style="padding:15px;color:#e74c3c;text-align:center">Erreur</div>'; sr.style.display = 'block'; });
+      }
+      if (sb) sb.addEventListener('click', doSearch);
+      if (si) si.addEventListener('keyup', function (e) { if (e.key === 'Enter') doSearch(); });
+      document.addEventListener('click', function (e) { if (!e.target.closest('#search-input') && !e.target.closest('#search-btn') && !e.target.closest('#search-results')) sr.style.display = 'none'; });
+
+      var cl = document.getElementById('profile-modal-close'), ov = document.getElementById('profile-modal-overlay');
+      if (cl) cl.addEventListener('click', function () { ov.classList.remove('active'); });
+      if (ov) ov.addEventListener('click', function (e) { if (e.target === ov) ov.classList.remove('active'); });
+      var lo = document.getElementById('modal-logout');
+      if (lo) lo.addEventListener('click', function () { 
+        if (confirm('Déconnecter ?')) { 
+          localStorage.removeItem('authUser'); 
+          const loadingOverlay = document.createElement("div");
+          loadingOverlay.innerHTML = `
+              <div style="position:fixed;top:0;left:0;width:100vw;height:100vh;background:#ffffff;z-index:999999;display:flex;justify-content:center;align-items:center;flex-direction:column;">
+                  <div style="position:relative;width:130px;height:130px;display:flex;justify-content:center;align-items:center;">
+                      <div style="position:absolute;width:100%;height:100%;border:4px solid #e0e0e0;border-top:4px solid #00A95C;border-right:4px solid #D01C1F;border-radius:50%;animation:rae-spin 1.2s linear infinite;"></div>
+                      <img src="RAE.png" alt="RAE Logo" style="width:85px;height:85px;border-radius:50%;object-fit:cover;box-shadow:0 4px 10px rgba(0,0,0,0.1);">
+                  </div>
+                  <div style="margin-top:25px;font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;font-weight:700;color:#31455D;font-size:1.15rem;letter-spacing:1px;">Déconnexion en cours...</div>
+                  <style>
+                      @keyframes rae-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+                  </style>
+              </div>
+          `;
+          document.body.appendChild(loadingOverlay);
+          setTimeout(() => {
+              window.location.href = 'index.html'; 
+          }, 2000);
+        } 
+      });
+
+      // ---- Filtres Applications (live) ----
+      var appsFilterInput  = document.getElementById('apps-filter-input');
+      var appsFilterStatus = document.getElementById('apps-filter-status');
+      var appsFilterCat    = document.getElementById('apps-filter-category');
+      if (appsFilterInput)  appsFilterInput.addEventListener('input',  applyAppsFilter);
+      if (appsFilterStatus) appsFilterStatus.addEventListener('change', applyAppsFilter);
+      if (appsFilterCat)    appsFilterCat.addEventListener('change',    applyAppsFilter);
+
+      // ---- Filtres Utilisateurs (live) ----
+      var usersFilterInput = document.getElementById('users-filter-input');
+      var usersFilterRole  = document.getElementById('users-filter-role');
+      if (usersFilterInput) usersFilterInput.addEventListener('input', applyUsersFilter);
+      if (usersFilterRole)  usersFilterRole.addEventListener('change', applyUsersFilter);
+
+    });
+
+    function fetchStats() {
+      fetch('/api/stats').then(function (r) { return r.json(); }).then(function (d) {
+        document.getElementById('stat-apps').textContent = d.applications;
+        document.getElementById('stat-users').textContent = d.users;
+      }).catch(function () { document.getElementById('stat-apps').textContent = '0'; document.getElementById('stat-users').textContent = '0'; });
+    }
+
+    // ============================================================
+    // ---- NOTIFICATIONS ----
+    // ============================================================
+    function filterNotifications(type, btn) {
+      document.querySelectorAll('.notif-filter-btn').forEach(function(b) {
+        b.style.background = 'white';
+        b.style.color = '#555';
+      });
+      if (btn) {
+        btn.style.background = '#00A95C';
+        btn.style.color = 'white';
+      }
+      var items = document.querySelectorAll('.notif-item');
+      items.forEach(function(item) {
+        var itemType = item.getAttribute('data-type');
+        var itemRead = item.getAttribute('data-read');
+        if (type === 'all') {
+          item.style.display = 'flex';
+        } else if (type === 'unread') {
+          item.style.display = itemRead === 'false' ? 'flex' : 'none';
+        } else {
+          item.style.display = itemType === type ? 'flex' : 'none';
+        }
+      });
+    }
+
+    function markAllNotificationsRead() {
+      var items = document.querySelectorAll('.notif-item');
+      items.forEach(function(item) {
+        item.setAttribute('data-read', 'true');
+        item.style.background = '#fafafa';
+        var dot = item.querySelector('div[title="Non lue"]');
+        if (dot) dot.style.display = 'none';
+      });
+      alert('Toutes les notifications ont été marquées comme lues.');
+    }
+
+    // ============================================================
+    // ---- CONTACT FORM ----
+    // ============================================================
+    function submitContactForm(e) {
+      e.preventDefault();
+      var name = document.getElementById('contact-name').value;
+      var email = document.getElementById('contact-email').value;
+      var subject = document.getElementById('contact-subject').value;
+      var message = document.getElementById('contact-message').value;
+      if (!email || !message) {
+        alert('Veuillez remplir les champs obligatoires (Email et Message).');
+        return;
+      }
+      alert('✅ Votre message a été envoyé avec succès !\n\nNom: ' + (name || '-') + '\nEmail: ' + email + '\nSujet: ' + (subject || 'Non spécifié') + '\n\nNous vous répondrons dans les plus brefs délais.');
+      document.getElementById('dashboard-contact-form').reset();
+    }
+
+    // ============================================================
+    // ---- GESTION DES UTILISATEURS ----
+    // ============================================================
+    var _allUsers = [];
+
+    function loadUsers() {
+      var tbody = document.getElementById('users-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:#999">⏳ Chargement des utilisateurs...</td></tr>';
+
+      fetch('/api/users')
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          if (d.success) {
+            _allUsers = d.users || [];
+          } else {
+            _allUsers = d || [];
+          }
+          if (!Array.isArray(_allUsers)) _allUsers = [];
+          var badge = document.getElementById('users-total-badge');
+          if (badge) badge.textContent = _allUsers.length + ' utilisateur' + (_allUsers.length > 1 ? 's' : '');
+          renderUsersTable(_allUsers);
+        })
+        .catch(function() {
+          tbody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:#D01C1F">❌ Erreur de chargement des utilisateurs.</td></tr>';
+        });
+    }
+
+    function renderUsersTable(users) {
+      var tbody = document.getElementById('users-table-body');
+      if (!tbody) return;
+      if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:#999">🔍 Aucun utilisateur trouvé.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = users.map(function(u) {
+        var roleColor = (u.role || '').toUpperCase() === 'ADMIN' ? '#e8f5e9' : '#e3f2fd';
+        var roleText = (u.role || '').toUpperCase() === 'ADMIN' ? '#00A95C' : '#2980b9';
+        var orgName = u.organization ? u.organization.name : (u.organizationName || '—');
+        return '<tr style="border-bottom:1px solid #f0f0f0;transition:background .15s" onmouseover="this.style.background=\'#f8f9fa\'" onmouseout="this.style.background=\'\'">'
+          + '<td style="padding:12px 16px;color:#999;font-weight:600">#' + (u.id || '-') + '</td>'
+          + '<td style="padding:12px 16px;font-weight:700;color:#2c3e50">' + (u.fullName || u.full_name || '-') + '</td>'
+          + '<td style="padding:12px 16px;color:#666">' + (u.email || '-') + '</td>'
+          + '<td style="padding:12px 16px"><span style="background:'+roleColor+';color:'+roleText+';padding:4px 12px;border-radius:12px;font-size:.82rem;font-weight:700">' + (u.role || '-') + '</span></td>'
+          + '<td style="padding:12px 16px;color:#666;font-weight:500">' + orgName + '</td>'
+          + '<td style="padding:12px 16px;text-align:center"><button onclick="viewUserDetail('+u.id+')" style="background:#f1f3f5;border:1px solid #ddd;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:.85rem;font-weight:600;color:#555;transition:background .2s" onmouseover="this.style.background=\'#e0e0e0\'" onmouseout="this.style.background=\'#f1f3f5\'">Voir</button></td>'
+          + '</tr>';
+      }).join('');
+    }
+
+    function viewUserDetail(userId) {
+      var user = _allUsers.find(function(u) { return u.id === userId; });
+      if (user) {
+        alert('👤 Détail utilisateur\n\nNom: ' + (user.fullName || user.full_name || '-') + '\nEmail: ' + (user.email || '-') + '\nRôle: ' + (user.role || '-') + '\nOrganisation: ' + (user.organization ? user.organization.name : '-'));
+      }
+    }
+
+    function applyUsersFilter() {
+      var keyword = (document.getElementById('users-filter-input').value || '').toLowerCase();
+      var role = (document.getElementById('users-filter-role').value || '').toLowerCase();
+      var filtered = _allUsers.filter(function(u) {
+        var matchK = !keyword || (u.fullName || u.full_name || '').toLowerCase().includes(keyword) || (u.email || '').toLowerCase().includes(keyword);
+        var matchR = !role || (u.role || '').toLowerCase() === role;
+        return matchK && matchR;
+      });
+      renderUsersTable(filtered);
+    }
+
+    function openProfileModal(user) {
+      if (!user) return;
+      var ov = document.getElementById('profile-modal-overlay');
+      var ns = (user.fullName || '').trim().split(/\s+/);
+      var ini = ns.length >= 2 ? (ns[0][0] + ns[1][0]).toUpperCase() : (ns[0] || '?').substring(0, 2).toUpperCase();
+      document.getElementById('modal-avatar').textContent = ini;
+      document.getElementById('modal-name').textContent = user.fullName || '-';
+      document.getElementById('modal-email').textContent = user.email || '-';
+      document.getElementById('modal-role').textContent = user.role || '-';
+      document.getElementById('modal-org').textContent = user.organization ? user.organization.name : '-';
+      document.getElementById('modal-org-desc').textContent = user.organization && user.organization.description ? user.organization.description : 'Aucune description';
+      document.getElementById('modal-id').textContent = user.id || '-';
+      document.getElementById('modal-email-id').textContent = user.email || '-';
+      ov.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

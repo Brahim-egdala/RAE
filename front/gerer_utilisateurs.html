@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+  <link rel="shortcut icon" href="RAE.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="bundle.css">
+  <title>RAE - Gérer les Utilisateurs</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0 }
+    html, body {
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    body {
+      background: url('back.png') center/cover no-repeat fixed;
+      display: flex;
+      flex-direction: column;
+    }
+    .header { background: transparent !important; border: none !important }
+    .header::before, .header::after { display: none !important }
+    .nav-top {
+      background: #00A95C !important;
+      border: 3px solid #D01C1F !important;
+      border-radius: 14px !important;
+      margin: 10px auto !important;
+      max-width: 98% !important;
+      box-shadow: 0 4px 18px rgba(208, 28, 31, .25) !important;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 15px;
+      flex-shrink: 0;
+    }
+    .nav-top * { background: transparent; border-color: transparent; box-shadow: none }
+    .page-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 16px;
+      padding: 0 1% 12px 1%;
+    }
+    .sidebar {
+      width: 235px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, .96);
+      border-radius: 16px;
+      padding: 16px 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .18);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      height: 100%;
+      overflow: hidden;
+    }
+    .menu-item {
+      padding: 10px 13px;
+      color: #444;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: .88rem;
+      font-weight: 500;
+      transition: background .18s, color .18s;
+      text-decoration: none;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+    .menu-item:hover { background: #e8f5e9; color: #00A95C }
+    .menu-item.active { background: #e8f5e9; color: #00A95C; font-weight: 700 }
+    .menu-item .icon { font-size: 1.1rem; flex-shrink: 0 }
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid #e0e0e0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sidebar-footer img { height: 50px; width: 50px; flex-shrink: 0 }
+    .sidebar-footer-text { font-size: .82rem; color: #444; line-height: 1.45 }
+    .sidebar-footer-text strong { color: #222; font-size: .84rem }
+    .main-content {
+      flex: 1;
+      min-width: 0;
+      background: rgba(255, 255, 255, .93);
+      border-radius: 16px;
+      padding: 20px 26px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .15);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+    .profile-overlay {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, .4); z-index: 9999; align-items: center; justify-content: center;
+    }
+    .profile-overlay.active { display: flex }
+    .profile-modal {
+      background: #00A95C; border: 3px solid #D01C1F; border-radius: 14px;
+      max-width: 480px; width: 90%; color: white; box-shadow: 0 8px 32px rgba(0, 0, 0, .3);
+      position: relative; padding: 28px;
+    }
+    .profile-modal .close-btn {
+      position: absolute; top: 12px; right: 16px; font-size: 1.5rem; cursor: pointer;
+      color: white; background: none; border: none;
+    }
+    .profile-modal .avatar-large {
+      width: 85px; height: 85px; border-radius: 50%; border: 3px solid white;
+      display: flex; align-items: center; justify-content: center;
+      background: #31455D; color: white; font-weight: bold; font-size: 2rem;
+      margin: 0 auto 14px;
+    }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px }
+    .info-item { background: rgba(255, 255, 255, .12); border-radius: 10px; padding: 11px 13px }
+    .info-item.full { grid-column: 1/-1 }
+    .info-item label { font-size: .68rem; text-transform: uppercase; opacity: .7; display: block; margin-bottom: 3px }
+    .info-item span { font-size: .9rem; font-weight: 600; word-break: break-word }
+    .action-btn {
+      margin-top: 18px; width: 100%; padding: 11px; border: 2px solid rgba(255, 255, 255, .4);
+      border-radius: 10px; background: transparent; color: white; font-size: 1rem;
+      font-weight: 600; cursor: pointer;
+    }
+    .action-btn:hover { background: rgba(255, 255, 255, .15) }
+  </style>
+</head>
+
+<body>
+
+  <header class="header">
+    <nav class="nav-top">
+      <div style="display:flex;align-items:center;gap:12px">
+        <a href="dashboard.html" style="display:flex;align-items:center;text-decoration:none;gap:12px">
+          <img src="RAE.png" style="height:55px;width:55px;object-fit:cover;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.2)" alt="Logo">
+          <span style="color:#fff;font-size:1.8rem;font-weight:800;letter-spacing:1px;text-shadow:1px 1px 3px rgba(0,0,0,.5)">RAE</span>
+          <img src="RIM.svg" style="height:55px;width:55px;object-fit:cover;border-radius:50%;background:white" alt="RIM">
+        </a>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;color:white">
+        <div id="nav-user-photo" style="height:50px;width:50px;border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;background:#31455D;color:white;font-weight:bold;font-size:1.2rem"></div>
+        <div style="display:flex;flex-direction:column;justify-content:center;line-height:1.2">
+          <span id="nav-user-name" style="font-weight:bold;font-size:1rem">-</span>
+          <span id="nav-user-email" style="font-size:.8rem;opacity:.9">-</span>
+          <div style="display:flex;gap:5px;margin-top:4px">
+            <span id="nav-user-role" style="font-size:.7rem;padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.2);font-weight:bold">-</span>
+            <span id="nav-user-admin" style="font-size:.7rem;padding:2px 6px;border-radius:4px;background:#27ae60;font-weight:bold">Admin</span>
+          </div>
+        </div>
+        <div id="profile-arrow" style="cursor:pointer;padding:5px;margin-left:5px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Profile Modal -->
+  <div id="profile-modal-overlay" class="profile-overlay">
+    <div class="profile-modal">
+      <button class="close-btn" id="profile-modal-close">&times;</button>
+      <div class="avatar-large" id="modal-avatar">?</div>
+      <div style="text-align:center">
+        <div id="modal-name" style="font-size:1.3rem;font-weight:700">-</div>
+        <div id="modal-email" style="opacity:.85;font-size:.9rem;margin-top:4px">-</div>
+      </div>
+      <div class="info-grid">
+        <div class="info-item"><label>Rôle</label><span id="modal-role">-</span></div>
+        <div class="info-item"><label>Organisation</label><span id="modal-org">-</span></div>
+        <div class="info-item full"><label>Description</label><span id="modal-org-desc">-</span></div>
+        <div class="info-item"><label>ID</label><span id="modal-id">-</span></div>
+        <div class="info-item"><label>Email</label><span id="modal-email-id">-</span></div>
+      </div>
+      <button class="action-btn" id="modal-logout">Déconnexion</button>
+    </div>
+  </div>
+
+  <div class="page-body">
+    <!-- SIDEBAR ADMIN -->
+    <aside class="sidebar">
+      <button class="menu-item" onclick="window.location.href='dashboard.html'"><span class="icon">🏠</span><span>TABLEAU DE BORD</span></button>
+      <button class="menu-item" onclick="window.location.href='dashboard.html#applications'"><span class="icon">📱</span><span>APPLICATIONS</span></button>
+      <button class="menu-item active"><span class="icon">👤</span><span>GÉRER UTILISATEURS</span></button>
+      <button class="menu-item" onclick="window.location.href='gerer_organisations.html'"><span class="icon">🏢</span><span>GÉRER ORGANISATIONS</span></button>
+      <button class="menu-item" onclick="window.location.href='dashboard.html#notifications'"><span class="icon">🔔</span><span>NOTIFICATION</span></button>
+      <button class="menu-item" onclick="window.location.href='dashboard.html#contact'"><span class="icon">✉️</span><span>CONTACT</span></button>
+      <div class="sidebar-footer" style="order:99;margin-top:auto">
+        <img src="RIM.svg" alt="RIM">
+        <div class="sidebar-footer-text">
+          <strong>RÉPUBLIQUE ISLAMIQUE<br>DE MAURITANIE</strong><br>
+          Honneur - Fraternité - Justice
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-shrink:0">
+        <div>
+          <div style="font-size:1.65rem;font-weight:700;color:#2c3e50">👤 Gérer les Utilisateurs</div>
+          <div style="color:#7f8c8d;font-size:1rem;margin-top:4px">Liste complète des utilisateurs enregistrés sur la plateforme RAE.</div>
+        </div>
+        <div id="users-total-badge" style="background:#e3f2fd;color:#2980b9;font-weight:700;padding:8px 16px;border-radius:20px;font-size:1.1rem;flex-shrink:0">0 utilisateurs</div>
+      </div>
+
+      <!-- Barre de recherche et filtres -->
+      <div style="display:flex;gap:12px;margin-bottom:18px;flex-shrink:0;flex-wrap:wrap">
+        <input id="users-filter-input" type="text" placeholder="🔍  Rechercher un utilisateur par nom ou email..." style="flex:1;min-width:200px;padding:12px 18px;border:1px solid #ddd;border-radius:8px;outline:none;font-size:1.05rem">
+        <select id="users-filter-role" style="padding:12px 16px;border:1px solid #ddd;border-radius:8px;outline:none;font-size:1.05rem;color:#555">
+          <option value="">Tous les rôles</option>
+          <option value="ADMIN">Admin</option>
+          <option value="USER">Utilisateur</option>
+        </select>
+        <select id="users-filter-org" style="padding:12px 16px;border:1px solid #ddd;border-radius:8px;outline:none;font-size:1.05rem;color:#555">
+          <option value="">Toutes les organisations</option>
+        </select>
+      </div>
+
+      <!-- Stats rapides -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;flex-shrink:0">
+        <div style="padding:16px;border:1px solid #eee;border-radius:12px;display:flex;align-items:center;gap:13px;background:white">
+          <div style="width:44px;height:44px;border-radius:12px;display:flex;justify-content:center;align-items:center;font-size:1.35rem;flex-shrink:0;background:#e3f2fd;color:#2980b9">👥</div>
+          <div>
+            <div id="stat-total-users" style="font-size:1.4rem;font-weight:800;color:#2c3e50">-</div>
+            <div style="font-size:.76rem;color:#7f8c8d">Total utilisateurs</div>
+          </div>
+        </div>
+        <div style="padding:16px;border:1px solid #eee;border-radius:12px;display:flex;align-items:center;gap:13px;background:white">
+          <div style="width:44px;height:44px;border-radius:12px;display:flex;justify-content:center;align-items:center;font-size:1.35rem;flex-shrink:0;background:#e8f5e9;color:#27ae60">🛡️</div>
+          <div>
+            <div id="stat-admin-users" style="font-size:1.4rem;font-weight:800;color:#2c3e50">-</div>
+            <div style="font-size:.76rem;color:#7f8c8d">Administrateurs</div>
+          </div>
+        </div>
+        <div style="padding:16px;border:1px solid #eee;border-radius:12px;display:flex;align-items:center;gap:13px;background:white">
+          <div style="width:44px;height:44px;border-radius:12px;display:flex;justify-content:center;align-items:center;font-size:1.35rem;flex-shrink:0;background:#fff3e0;color:#f39c12">👤</div>
+          <div>
+            <div id="stat-user-users" style="font-size:1.4rem;font-weight:800;color:#2c3e50">-</div>
+            <div style="font-size:.76rem;color:#7f8c8d">Utilisateurs standard</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tableau des utilisateurs -->
+      <div style="flex:1;overflow-y:auto;border:1px solid #eee;border-radius:12px;background:white">
+        <table style="width:100%;border-collapse:collapse;font-size:.95rem">
+          <thead>
+            <tr style="background:#f8f9fa;border-bottom:2px solid #e0e0e0;position:sticky;top:0;z-index:1">
+              <th style="padding:14px 16px;text-align:left;font-weight:700;color:#2c3e50">ID</th>
+              <th style="padding:14px 16px;text-align:left;font-weight:700;color:#2c3e50">Nom complet</th>
+              <th style="padding:14px 16px;text-align:left;font-weight:700;color:#2c3e50">Email</th>
+              <th style="padding:14px 16px;text-align:left;font-weight:700;color:#2c3e50">Rôle</th>
+              <th style="padding:14px 16px;text-align:left;font-weight:700;color:#2c3e50">Organisation</th>
+              <th style="padding:14px 16px;text-align:center;font-weight:700;color:#2c3e50">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-table-body">
+            <tr><td colspan="6" style="padding:40px;text-align:center;color:#999">⏳ Chargement des utilisateurs...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Footer -->
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid #f0f0f0;display:flex;justify-content:center;position:relative;flex-shrink:0">
+        <span style="font-size:.76rem;color:#aaa">RAE - Référentiel des Applications et Services en Mauritanie</span>
+        <span style="position:absolute;right:0;font-size:.76rem;color:#aaa">© 2026 Tous droits réservés</span>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    var authUser = null;
+    var _allUsers = [];
+
+    document.addEventListener('DOMContentLoaded', function() {
+      var str = localStorage.getItem('authUser');
+      if (!str) { window.location.href = 'index.html'; return; }
+      try {
+        authUser = JSON.parse(str);
+        if (authUser.fullName) {
+          document.getElementById('nav-user-name').textContent = authUser.fullName;
+          var ns = authUser.fullName.trim().split(/\s+/);
+          document.getElementById('nav-user-photo').textContent = ns.length >= 2 ? (ns[0][0] + ns[1][0]).toUpperCase() : ns[0].substring(0,2).toUpperCase();
+        }
+        if (authUser.email) document.getElementById('nav-user-email').textContent = authUser.email;
+        if (authUser.role) document.getElementById('nav-user-role').textContent = 'Permission: ' + authUser.role;
+        var org = authUser.organization ? authUser.organization.name : '';
+        if (org) document.getElementById('nav-user-admin').textContent = org;
+
+        document.getElementById('profile-arrow').addEventListener('click', function(e) { e.stopPropagation(); openProfileModal(authUser); });
+      } catch(e) { localStorage.removeItem('authUser'); window.location.href = 'index.html'; return; }
+
+      loadUsers();
+
+      document.getElementById('users-filter-input').addEventListener('input', applyFilter);
+      document.getElementById('users-filter-role').addEventListener('change', applyFilter);
+      document.getElementById('users-filter-org').addEventListener('change', applyFilter);
+
+      var cl = document.getElementById('profile-modal-close'), ov = document.getElementById('profile-modal-overlay');
+      if (cl) cl.addEventListener('click', function() { ov.classList.remove('active'); });
+      if (ov) ov.addEventListener('click', function(e) { if (e.target === ov) ov.classList.remove('active'); });
+      var lo = document.getElementById('modal-logout');
+      if (lo) lo.addEventListener('click', function() {
+        if (confirm('Déconnecter ?')) { localStorage.removeItem('authUser'); window.location.href = 'index.html'; }
+      });
+    });
+
+    function loadUsers() {
+      var tbody = document.getElementById('users-table-body');
+      tbody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:#999">⏳ Chargement des utilisateurs...</td></tr>';
+
+      fetch('/api/users')
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          if (d.success) {
+            _allUsers = d.users || [];
+          } else {
+            _allUsers = Array.isArray(d) ? d : [];
+          }
+          updateStats();
+          populateOrgFilter();
+          renderTable(_allUsers);
+        })
+        .catch(function() {
+          tbody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:#D01C1F">❌ Erreur de connexion au serveur.</td></tr>';
+        });
+    }
+
+    function updateStats() {
+      document.getElementById('users-total-badge').textContent = _allUsers.length + ' utilisateur' + (_allUsers.length > 1 ? 's' : '');
+      document.getElementById('stat-total-users').textContent = _allUsers.length;
+      var admins = _allUsers.filter(function(u) { return (u.role || '').toUpperCase() === 'ADMIN'; }).length;
+      document.getElementById('stat-admin-users').textContent = admins;
+      document.getElementById('stat-user-users').textContent = _allUsers.length - admins;
+    }
+
+    function populateOrgFilter() {
+      var orgs = [];
+      _allUsers.forEach(function(u) {
+        var orgName = u.organization ? u.organization.name : null;
+        if (orgName && orgs.indexOf(orgName) === -1) orgs.push(orgName);
+      });
+      var sel = document.getElementById('users-filter-org');
+      sel.innerHTML = '<option value="">Toutes les organisations</option>';
+      orgs.sort().forEach(function(o) {
+        sel.innerHTML += '<option value="' + o + '">' + o + '</option>';
+      });
+    }
+
+    function renderTable(users) {
+      var tbody = document.getElementById('users-table-body');
+      if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="padding:40px;text-align:center;color:#999">🔍 Aucun utilisateur trouvé.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = users.map(function(u) {
+        var roleColor = (u.role || '').toUpperCase() === 'ADMIN' ? '#e8f5e9' : '#e3f2fd';
+        var roleText = (u.role || '').toUpperCase() === 'ADMIN' ? '#00A95C' : '#2980b9';
+        var orgName = u.organization ? u.organization.name : (u.organizationName || '—');
+        return '<tr style="border-bottom:1px solid #f0f0f0;transition:background .15s" onmouseover="this.style.background=\'#f8f9fa\'" onmouseout="this.style.background=\'\'">'
+          + '<td style="padding:12px 16px;color:#999;font-weight:600">#' + (u.id || '-') + '</td>'
+          + '<td style="padding:12px 16px"><div style="display:flex;align-items:center;gap:10px"><div style="width:32px;height:32px;border-radius:50%;background:#31455D;color:white;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0">' + getInitials(u.fullName || u.full_name || '') + '</div><span style="font-weight:700;color:#2c3e50">' + (u.fullName || u.full_name || '-') + '</span></div></td>'
+          + '<td style="padding:12px 16px;color:#666">' + (u.email || '-') + '</td>'
+          + '<td style="padding:12px 16px"><span style="background:'+roleColor+';color:'+roleText+';padding:4px 12px;border-radius:12px;font-size:.82rem;font-weight:700">' + (u.role || '-') + '</span></td>'
+          + '<td style="padding:12px 16px;color:#666;font-weight:500">' + orgName + '</td>'
+          + '<td style="padding:12px 16px;text-align:center"><button onclick="viewUser('+u.id+')" style="background:#e8f5e9;color:#00A95C;border:1px solid #c8e6c9;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:.85rem;font-weight:600;transition:background .2s;margin-right:4px" onmouseover="this.style.background=\'#c8e6c9\'" onmouseout="this.style.background=\'#e8f5e9\'">👁 Voir</button></td>'
+          + '</tr>';
+      }).join('');
+    }
+
+    function getInitials(name) {
+      if (!name) return '?';
+      var parts = name.trim().split(/\s+/);
+      return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : parts[0].substring(0,2).toUpperCase();
+    }
+
+    function viewUser(userId) {
+      var user = _allUsers.find(function(u) { return u.id === userId; });
+      if (user) {
+        alert('👤 Détail utilisateur\n\nNom: ' + (user.fullName || user.full_name || '-') + '\nEmail: ' + (user.email || '-') + '\nRôle: ' + (user.role || '-') + '\nOrganisation: ' + (user.organization ? user.organization.name : '-'));
+      }
+    }
+
+    function applyFilter() {
+      var keyword = (document.getElementById('users-filter-input').value || '').toLowerCase();
+      var role = (document.getElementById('users-filter-role').value || '').toLowerCase();
+      var org = document.getElementById('users-filter-org').value || '';
+      var filtered = _allUsers.filter(function(u) {
+        var matchK = !keyword || (u.fullName || u.full_name || '').toLowerCase().includes(keyword) || (u.email || '').toLowerCase().includes(keyword);
+        var matchR = !role || (u.role || '').toLowerCase() === role;
+        var matchO = !org || (u.organization && u.organization.name === org);
+        return matchK && matchR && matchO;
+      });
+      renderTable(filtered);
+    }
+
+    function openProfileModal(user) {
+      if (!user) return;
+      var ov = document.getElementById('profile-modal-overlay');
+      var ns = (user.fullName || '').trim().split(/\s+/);
+      var ini = ns.length >= 2 ? (ns[0][0] + ns[1][0]).toUpperCase() : (ns[0] || '?').substring(0, 2).toUpperCase();
+      document.getElementById('modal-avatar').textContent = ini;
+      document.getElementById('modal-name').textContent = user.fullName || '-';
+      document.getElementById('modal-email').textContent = user.email || '-';
+      document.getElementById('modal-role').textContent = user.role || '-';
+      document.getElementById('modal-org').textContent = user.organization ? user.organization.name : '-';
+      document.getElementById('modal-org-desc').textContent = user.organization && user.organization.description ? user.organization.description : 'Aucune description';
+      document.getElementById('modal-id').textContent = user.id || '-';
+      document.getElementById('modal-email-id').textContent = user.email || '-';
+      ov.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>

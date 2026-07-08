@@ -1,0 +1,1042 @@
+[
+  {
+    "id": "TC001",
+    "title": "Sign in and reach the dashboard",
+    "description": "This test verifies that an authenticated user can sign in successfully and land on the dashboard with the main overview elements visible.",
+    "category": "Authentication and Session Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the dashboard is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the main dashboard widgets are displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC002",
+    "title": "Log out and require login again",
+    "description": "This test verifies that logging out ends the session and the user is no longer able to access protected content without signing in again.",
+    "category": "Authentication and Session Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Open the account menu"
+      },
+      {
+        "type": "action",
+        "description": "Log out of the session"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the sign-in screen is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify protected content is no longer displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC003",
+    "title": "Create and save a new application",
+    "description": "A global admin can create a new application with organizational scope and core metadata, then see it appear in the saved detail view.",
+    "category": "Apps Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for applications"
+      },
+      {
+        "type": "action",
+        "description": "Start creating a new application"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the application name field with a unique name"
+      },
+      {
+        "type": "action",
+        "description": "Select an organization scope"
+      },
+      {
+        "type": "action",
+        "description": "Fill in dependencies and technologies using valid values"
+      },
+      {
+        "type": "action",
+        "description": "Submit the application form"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the application detail page is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the newly created application is visible"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC004",
+    "title": "Stay signed in across protected pages",
+    "description": "This test verifies that a signed-in user can move from the dashboard to the apps list and open an application detail page while remaining authenticated.",
+    "category": "Authentication and Session Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Click the link to view applications"
+      },
+      {
+        "type": "action",
+        "description": "Open a listed application"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the application detail page is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify application details are displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC005",
+    "title": "Create a new organization",
+    "description": "A global admin can create an organization and see it appear in the organization management list.",
+    "category": "Organizations Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for organizations"
+      },
+      {
+        "type": "action",
+        "description": "Start creating a new organization"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the organization name with a unique name"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the organization details with valid values"
+      },
+      {
+        "type": "action",
+        "description": "Submit the organization form"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the organizations list is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the new organization is visible in the list"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC006",
+    "title": "Restore the dashboard after a missing session",
+    "description": "This test verifies that opening the dashboard without an active session redirects the user to sign in instead of rendering protected data.",
+    "category": "Authentication and Session Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /dashboard.html"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the sign-in screen is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the dashboard overview is not displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC007",
+    "title": "Recover from an expired session",
+    "description": "This test verifies that a user with an expired session is prompted to sign in again when opening a protected page.",
+    "category": "Authentication and Session Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /dashboard.html"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the sign-in screen is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the protected dashboard content is not displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC008",
+    "title": "Add a logo to an application",
+    "description": "A global admin can add a logo to an application and see the updated application detail content afterward.",
+    "category": "Apps Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for applications"
+      },
+      {
+        "type": "action",
+        "description": "Open a selected application"
+      },
+      {
+        "type": "action",
+        "description": "Choose a valid logo file for the application"
+      },
+      {
+        "type": "action",
+        "description": "Save the application changes"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the application detail page is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the application logo is visible"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC009",
+    "title": "Open the applications list after sign in",
+    "description": "An authenticated user can reach the applications list from the dashboard and see applications available for browsing.",
+    "category": "Apps Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for applications"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the applications list is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify applications are available for selection"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC010",
+    "title": "Manage a user within scope",
+    "description": "This test verifies that an authorized admin can open user management, make a change to a user, and see the updated user record reflected afterward.",
+    "category": "User Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Click the link to view users"
+      },
+      {
+        "type": "action",
+        "description": "Open user management for a selected user"
+      },
+      {
+        "type": "action",
+        "description": "Update the selected user details"
+      },
+      {
+        "type": "action",
+        "description": "Save the user changes"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the updated user record is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user remains in the management list"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC011",
+    "title": "Open an application detail page",
+    "description": "A signed-in user can open a selected application and view its detailed information page.",
+    "category": "Apps Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for applications"
+      },
+      {
+        "type": "action",
+        "description": "Open a selected application"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the application detail page is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify application details are visible"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC012",
+    "title": "Edit an existing organization",
+    "description": "A global admin can update an organization and confirm the list reflects the saved changes.",
+    "category": "Organizations Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for organizations"
+      },
+      {
+        "type": "action",
+        "description": "Open an existing organization"
+      },
+      {
+        "type": "action",
+        "description": "Edit the organization details"
+      },
+      {
+        "type": "action",
+        "description": "Save the organization changes"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the updated organization is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the organization list reflects the saved changes"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC013",
+    "title": "Show the role-aware dashboard overview",
+    "description": "This test verifies that after signing in, the dashboard shows the role-appropriate navigation and the main summary and chart widgets.",
+    "category": "Dashboard",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the role-aware sidebar is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify summary cards and charts are displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC014",
+    "title": "View the users list as an authorized admin",
+    "description": "This test verifies that an authorized admin can open the users page and see the management list.",
+    "category": "User Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Click the link to view users"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the users list is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify user management actions are available"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC015",
+    "title": "Update application dependencies and technologies",
+    "description": "A signed-in user with edit access can modify an application and confirm the saved detail view reflects the changes.",
+    "category": "Apps Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for applications"
+      },
+      {
+        "type": "action",
+        "description": "Open a selected application"
+      },
+      {
+        "type": "action",
+        "description": "Edit the application dependencies and technologies"
+      },
+      {
+        "type": "action",
+        "description": "Save the application changes"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the application detail page shows the updated information"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the edited dependencies and technologies are visible"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC016",
+    "title": "Deactivate an organization",
+    "description": "A global admin can deactivate an organization and see it marked inactive in the organization list.",
+    "category": "Organizations Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for organizations"
+      },
+      {
+        "type": "action",
+        "description": "Open an existing organization"
+      },
+      {
+        "type": "action",
+        "description": "Deactivate the organization"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the organization is marked inactive"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the organization list reflects the inactive state"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC017",
+    "title": "Open an application from the apps list",
+    "description": "This test verifies that a signed-in user can browse the apps list and open an application detail view from it.",
+    "category": "Dashboard",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Click the link to view applications"
+      },
+      {
+        "type": "action",
+        "description": "Open a listed application"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the application detail page is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the selected application information is displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC018",
+    "title": "Prevent duplicate user email creation",
+    "description": "This test verifies that creating a user with an email already in use is rejected and the duplicate user is not added.",
+    "category": "User Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Click the link to view users"
+      },
+      {
+        "type": "action",
+        "description": "Open user creation"
+      },
+      {
+        "type": "action",
+        "description": "Fill in a duplicate email address into the email field"
+      },
+      {
+        "type": "action",
+        "description": "Submit the new user form"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a duplicate email validation error is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the new user is not created"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC019",
+    "title": "Change password and sign in with the new password",
+    "description": "An authenticated user can change their password and then log out and sign back in using the updated password.",
+    "category": "Password Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for password management"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the current password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the new password field with a valid new password"
+      },
+      {
+        "type": "action",
+        "description": "Confirm the new password using the same valid value"
+      },
+      {
+        "type": "action",
+        "description": "Submit the password change form"
+      },
+      {
+        "type": "action",
+        "description": "Log out of the application"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with the new password"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user is signed in after using the new password"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the dashboard is displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC020",
+    "title": "Block unauthorized user creation across roles",
+    "description": "This test verifies that an organization admin cannot create a global admin account from user management.",
+    "category": "User Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Click the link to view users"
+      },
+      {
+        "type": "action",
+        "description": "Open user creation"
+      },
+      {
+        "type": "action",
+        "description": "Select the global admin role"
+      },
+      {
+        "type": "action",
+        "description": "Submit the new user form"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a permission error is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the global admin user is not created"
+      }
+    ],
+    "priority": "Medium"
+  },
+  {
+    "id": "TC021",
+    "title": "Switch between application list views",
+    "description": "A signed-in user can switch the applications list between card and table presentations and still see the same application content.",
+    "category": "Apps Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for applications"
+      },
+      {
+        "type": "action",
+        "description": "Switch the applications list to table view"
+      },
+      {
+        "type": "action",
+        "description": "Switch the applications list back to card view"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the applications list is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the application entries remain visible"
+      }
+    ],
+    "priority": "Medium"
+  },
+  {
+    "id": "TC022",
+    "title": "View organizations as a reference list",
+    "description": "An authenticated user can open the organizations reference view and see the available organizations for selection or browsing.",
+    "category": "Organizations Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for organizations"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the organizations list is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify organizations are visible for reference"
+      }
+    ],
+    "priority": "Medium"
+  },
+  {
+    "id": "TC023",
+    "title": "Prevent unauthorized application deletion",
+    "description": "A read-only user cannot delete an application and the application remains available afterward.",
+    "category": "Apps Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for applications"
+      },
+      {
+        "type": "action",
+        "description": "Open a selected application"
+      },
+      {
+        "type": "action",
+        "description": "Attempt to delete the application"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the application remains available"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify an unauthorized access message is visible"
+      }
+    ],
+    "priority": "Low"
+  },
+  {
+    "id": "TC024",
+    "title": "Prevent organization creation by an organization admin",
+    "description": "An organization admin cannot create a higher-privilege organization and sees the access restriction instead of a created record.",
+    "category": "Organizations Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the username field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Click the navigation item for organizations"
+      },
+      {
+        "type": "action",
+        "description": "Start creating a new organization"
+      },
+      {
+        "type": "action",
+        "description": "Submit the organization form"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify an access restriction message is visible"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify no new organization is added"
+      }
+    ],
+    "priority": "Low"
+  }
+]

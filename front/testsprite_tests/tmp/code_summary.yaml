@@ -1,0 +1,57 @@
+version: "2"
+type: frontend
+tech_stack:
+  - HTML
+  - CSS
+  - JavaScript
+  - React
+features:
+  - name: Dashboard
+    description: Main dashboard view
+    files:
+      - dashboard.html
+    pages:
+      - path: /dashboard.html
+        description: Dashboard overview
+        auth_required: true
+  - name: User Management
+    description: View and manage users
+    files:
+      - users.html
+      - gerer_utilisateurs.html
+    pages:
+      - path: /users.html
+        description: Users list
+        auth_required: true
+      - path: /gerer_utilisateurs.html
+        description: Manage users
+        auth_required: true
+  - name: Organizations Management
+    description: Manage organizations
+    files:
+      - gerer_organisations.html
+    pages:
+      - path: /gerer_organisations.html
+        description: Manage organizations
+        auth_required: true
+  - name: Apps Management
+    description: List and view app details
+    files:
+      - apps.html
+      - app_detail.html
+    pages:
+      - path: /apps.html
+        description: Applications list
+        auth_required: true
+      - path: /app_detail.html
+        description: Application details
+        auth_required: true
+  - name: Password Management
+    description: Modify password
+    files:
+      - modifier_passwrd.html
+    pages:
+      - path: /modifier_passwrd.html
+        description: Password change form
+        auth_required: true
+known_limitations: []

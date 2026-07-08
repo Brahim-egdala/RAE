@@ -1,0 +1,115 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.0)
+
+2026-07-06T13:28:50.203Z  INFO 13000 --- [           main] com.project.demo.DemoApplication         : Starting DemoApplication using Java 25 with PID 13000 (C:\Users\hp\Desktop\RAE\back\demo\target\classes started by hp in C:\Users\hp\Desktop\RAE\back\demo)
+2026-07-06T13:28:50.209Z  INFO 13000 --- [           main] com.project.demo.DemoApplication         : No active profile set, falling back to 1 default profile: "default"
+2026-07-06T13:28:50.969Z  INFO 13000 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-07-06T13:28:51.042Z  INFO 13000 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 63 ms. Found 12 JPA repository interfaces.
+2026-07-06T13:28:51.508Z  INFO 13000 --- [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8601 (http)
+2026-07-06T13:28:51.522Z  INFO 13000 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-07-06T13:28:51.523Z  INFO 13000 --- [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.22]
+2026-07-06T13:28:51.569Z  INFO 13000 --- [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 1297 ms
+2026-07-06T13:28:51.758Z  INFO 13000 --- [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-07-06T13:28:51.819Z  INFO 13000 --- [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.1.Final
+2026-07-06T13:28:52.220Z  INFO 13000 --- [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-07-06T13:28:52.250Z  INFO 13000 --- [           main] com.zaxxer.hikari.HikariDataSource       : RAE-HikariPool - Starting...
+2026-07-06T13:28:55.129Z  INFO 13000 --- [           main] com.zaxxer.hikari.pool.HikariPool        : RAE-HikariPool - Added connection org.postgresql.jdbc.PgConnection@5d297d4d
+2026-07-06T13:28:55.130Z  INFO 13000 --- [           main] com.zaxxer.hikari.HikariDataSource       : RAE-HikariPool - Start completed.
+2026-07-06T13:28:56.018Z  INFO 13000 --- [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://aws-0-eu-west-1.pooler.supabase.com:5432/postgres]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 17.6
+	Default catalog/schema: postgres/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-07-06T13:28:57.024Z  INFO 13000 --- [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-07-06T13:28:57.027Z  INFO 13000 --- [           main] org.hibernate.orm.jdbc.batch             : HHH100501: Automatic JDBC statement batching enabled (maximum batch size 30)
+2026-07-06T13:29:10.708Z  WARN 13000 --- [           main] org.hibernate.orm.jdbc.warn              : HHH000247: ErrorCode: 0, SQLState: 00000
+2026-07-06T13:29:10.710Z  WARN 13000 --- [           main] org.hibernate.orm.jdbc.warn              : constraint "uq_dep_source_target" of relation "dependencies" does not exist, skipping
+2026-07-06T13:29:11.846Z  WARN 13000 --- [           main] o.h.t.s.i.ExceptionHandlerLoggedImpl     : GenerationTarget encountered exception accepting command : Error executing DDL "create index idx_dep_type on public.dependency_types (type)" via JDBC [ERROR: relation "idx_dep_type" already exists]
+
+org.hibernate.tool.schema.spi.CommandAcceptanceException: Error executing DDL "create index idx_dep_type on public.dependency_types (type)" via JDBC [ERROR: relation "idx_dep_type" already exists]
+	at org.hibernate.tool.schema.internal.exec.GenerationTargetToDatabase.accept(GenerationTargetToDatabase.java:91) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.tool.schema.internal.AbstractSchemaMigrator.applySqlString(AbstractSchemaMigrator.java:566) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.tool.schema.internal.AbstractSchemaMigrator.applySqlStrings(AbstractSchemaMigrator.java:506) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.tool.schema.internal.AbstractSchemaMigrator.applyIndexes(AbstractSchemaMigrator.java:351) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.tool.schema.internal.GroupedSchemaMigratorImpl.performTablesMigration(GroupedSchemaMigratorImpl.java:96) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.tool.schema.internal.AbstractSchemaMigrator.performMigration(AbstractSchemaMigrator.java:220) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.tool.schema.internal.AbstractSchemaMigrator.doMigration(AbstractSchemaMigrator.java:96) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.tool.schema.spi.SchemaManagementToolCoordinator.performDatabaseAction(SchemaManagementToolCoordinator.java:269) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.tool.schema.spi.SchemaManagementToolCoordinator.lambda$process$1(SchemaManagementToolCoordinator.java:101) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at java.base/java.util.HashMap.forEach(HashMap.java:1430) ~[na:na]
+	at org.hibernate.tool.schema.spi.SchemaManagementToolCoordinator.process(SchemaManagementToolCoordinator.java:100) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.boot.internal.SessionFactoryObserverForSchemaExport.sessionFactoryCreated(SessionFactoryObserverForSchemaExport.java:35) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.internal.SessionFactoryObserverChain.sessionFactoryCreated(SessionFactoryObserverChain.java:33) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.internal.SessionFactoryImpl.<init>(SessionFactoryImpl.java:327) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.internal.SessionFactoryRegistry.instantiateSessionFactory(SessionFactoryRegistry.java:64) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.boot.internal.SessionFactoryBuilderImpl.build(SessionFactoryBuilderImpl.java:458) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.hibernate.jpa.boot.internal.EntityManagerFactoryBuilderImpl.build(EntityManagerFactoryBuilderImpl.java:1452) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	at org.springframework.orm.jpa.vendor.SpringHibernateJpaPersistenceProvider.createContainerEntityManagerFactory(SpringHibernateJpaPersistenceProvider.java:93) ~[spring-orm-7.0.8.jar:7.0.8]
+	at org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean.createNativeEntityManagerFactory(LocalContainerEntityManagerFactoryBean.java:443) ~[spring-orm-7.0.8.jar:7.0.8]
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.buildNativeEntityManagerFactory(AbstractEntityManagerFactoryBean.java:436) ~[spring-orm-7.0.8.jar:7.0.8]
+	at org.springframework.orm.jpa.AbstractEntityManagerFactoryBean.afterPropertiesSet(AbstractEntityManagerFactoryBean.java:411) ~[spring-orm-7.0.8.jar:7.0.8]
+	at org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean.afterPropertiesSet(LocalContainerEntityManagerFactoryBean.java:419) ~[spring-orm-7.0.8.jar:7.0.8]
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.invokeInitMethods(AbstractAutowireCapableBeanFactory.java:1862) ~[spring-beans-7.0.8.jar:7.0.8]
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.initializeBean(AbstractAutowireCapableBeanFactory.java:1811) ~[spring-beans-7.0.8.jar:7.0.8]
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:603) ~[spring-beans-7.0.8.jar:7.0.8]
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:525) ~[spring-beans-7.0.8.jar:7.0.8]
+	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:333) ~[spring-beans-7.0.8.jar:7.0.8]
+	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:371) ~[spring-beans-7.0.8.jar:7.0.8]
+	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:331) ~[spring-beans-7.0.8.jar:7.0.8]
+	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:201) ~[spring-beans-7.0.8.jar:7.0.8]
+	at org.springframework.context.support.AbstractApplicationContext.finishBeanFactoryInitialization(AbstractApplicationContext.java:977) ~[spring-context-7.0.8.jar:7.0.8]
+	at org.springframework.context.support.AbstractApplicationContext.refresh(AbstractApplicationContext.java:621) ~[spring-context-7.0.8.jar:7.0.8]
+	at org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext.refresh(ServletWebServerApplicationContext.java:143) ~[spring-boot-web-server-4.1.0.jar:4.1.0]
+	at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:756) ~[spring-boot-4.1.0.jar:4.1.0]
+	at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:445) ~[spring-boot-4.1.0.jar:4.1.0]
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:321) ~[spring-boot-4.1.0.jar:4.1.0]
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:1365) ~[spring-boot-4.1.0.jar:4.1.0]
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:1354) ~[spring-boot-4.1.0.jar:4.1.0]
+	at com.project.demo.DemoApplication.main(DemoApplication.java:10) ~[classes/:na]
+Caused by: org.postgresql.util.PSQLException: ERROR: relation "idx_dep_type" already exists
+	at org.postgresql.core.v3.QueryExecutorImpl.receiveErrorResponse(QueryExecutorImpl.java:2904) ~[postgresql-42.7.11.jar:42.7.11]
+	at org.postgresql.core.v3.QueryExecutorImpl.processResults(QueryExecutorImpl.java:2589) ~[postgresql-42.7.11.jar:42.7.11]
+	at org.postgresql.core.v3.QueryExecutorImpl.execute(QueryExecutorImpl.java:431) ~[postgresql-42.7.11.jar:42.7.11]
+	at org.postgresql.jdbc.PgStatement.executeInternal(PgStatement.java:534) ~[postgresql-42.7.11.jar:42.7.11]
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:437) ~[postgresql-42.7.11.jar:42.7.11]
+	at org.postgresql.jdbc.PgStatement.executeWithFlags(PgStatement.java:359) ~[postgresql-42.7.11.jar:42.7.11]
+	at org.postgresql.jdbc.PgStatement.executeCachedSql(PgStatement.java:344) ~[postgresql-42.7.11.jar:42.7.11]
+	at org.postgresql.jdbc.PgStatement.executeWithFlags(PgStatement.java:320) ~[postgresql-42.7.11.jar:42.7.11]
+	at org.postgresql.jdbc.PgStatement.execute(PgStatement.java:315) ~[postgresql-42.7.11.jar:42.7.11]
+	at com.zaxxer.hikari.pool.ProxyStatement.execute(ProxyStatement.java:95) ~[HikariCP-7.0.2.jar:na]
+	at com.zaxxer.hikari.pool.HikariProxyStatement.execute(HikariProxyStatement.java) ~[HikariCP-7.0.2.jar:na]
+	at org.hibernate.tool.schema.internal.exec.GenerationTargetToDatabase.accept(GenerationTargetToDatabase.java:86) ~[hibernate-core-7.4.1.Final.jar:7.4.1.Final]
+	... 38 common frames omitted
+
+2026-07-06T13:29:14.877Z  INFO 13000 --- [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-07-06T13:29:14.941Z  INFO 13000 --- [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-07-06T13:29:16.324Z  WARN 13000 --- [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-07-06T13:29:16.701Z  INFO 13000 --- [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8601 (http) with context path '/'
+2026-07-06T13:29:16.708Z  INFO 13000 --- [           main] com.project.demo.DemoApplication         : Started DemoApplication in 26.92 seconds (process running for 27.272)
+2026-07-06T13:30:18.530Z  INFO 13000 --- [nio-8601-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-07-06T13:30:18.531Z  INFO 13000 --- [nio-8601-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-07-06T13:30:18.533Z  INFO 13000 --- [nio-8601-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2026-07-06T13:30:18.668Z  WARN 13000 --- [nio-8601-exec-1] c.p.d.exception.GlobalExceptionHandler   : Validation failed: Validation failed for argument [0] in public org.springframework.http.ResponseEntity<com.project.demo.dto.AuthLoginResponse> com.project.demo.controllers.AuthController.login(com.project.demo.dto.LoginRequest,jakarta.servlet.http.HttpServletRequest): [Field error in object 'loginRequest' on field 'username': rejected value [null]; codes [NotBlank.loginRequest.username,NotBlank.username,NotBlank.java.lang.String,NotBlank]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [loginRequest.username,username]; arguments []; default message [username]]; default message [must not be blank]] 
+2026-07-06T13:30:38.280Z  WARN 13000 --- [ool:housekeeper] com.zaxxer.hikari.pool.PoolBase          : RAE-HikariPool - Failed to validate connection org.postgresql.jdbc.PgConnection@5d297d4d (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-07-06T13:32:32.987Z  WARN 13000 --- [ool:housekeeper] com.zaxxer.hikari.pool.PoolBase          : RAE-HikariPool - Failed to validate connection org.postgresql.jdbc.PgConnection@5b2aa2f3 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-07-06T13:32:38.711Z  WARN 13000 --- [ool:housekeeper] com.zaxxer.hikari.pool.PoolBase          : RAE-HikariPool - Failed to validate connection org.postgresql.jdbc.PgConnection@645ac590 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-07-06T13:34:05.198Z  WARN 13000 --- [ool:housekeeper] com.zaxxer.hikari.pool.PoolBase          : RAE-HikariPool - Failed to validate connection org.postgresql.jdbc.PgConnection@7dadde02 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-07-06T13:34:15.202Z  WARN 13000 --- [ool:housekeeper] com.zaxxer.hikari.pool.PoolBase          : RAE-HikariPool - Failed to validate connection org.postgresql.jdbc.PgConnection@2cc69824 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-07-06T13:34:33.328Z  WARN 13000 --- [ool:housekeeper] com.zaxxer.hikari.pool.PoolBase          : RAE-HikariPool - Failed to validate connection org.postgresql.jdbc.PgConnection@3a2e2f73 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-07-06T13:35:11.358Z  WARN 13000 --- [ool:housekeeper] com.zaxxer.hikari.pool.PoolBase          : RAE-HikariPool - Failed to validate connection org.postgresql.jdbc.PgConnection@29f9f297 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-07-06T13:35:18.581Z  WARN 13000 --- [ool:housekeeper] com.zaxxer.hikari.pool.PoolBase          : RAE-HikariPool - Failed to validate connection org.postgresql.jdbc.PgConnection@4e6798f1 (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
+2026-07-06T13:38:04.977Z  WARN 13000 --- [ool:housekeeper] com.zaxxer.hikari.pool.PoolBase          : RAE-HikariPool - Failed to validate connection org.postgresql.jdbc.PgConnection@2bd0730f (This connection has been closed.). Possibly consider using a shorter maxLifetime value.
