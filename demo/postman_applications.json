@@ -1,0 +1,97 @@
+{
+  "info": {
+    "name": "Applications API",
+    "description": "Collection for Application CRUD endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Get All Applications",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8600/api/applications",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8600",
+          "path": ["api", "applications"]
+        }
+      }
+    },
+    {
+      "name": "Get Application By ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8600/api/applications/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8600",
+          "path": ["api", "applications", "1"]
+        }
+      }
+    },
+    {
+      "name": "Create Application",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Mon Application\",\n  \"description\": \"Description de l'application\",\n  \"status\": \"active\",\n  \"hostingEnvironment\": \"cloud\",\n  \"startDate\": \"2025-01-01\",\n  \"criticality\": \"haute\",\n  \"code\": \"APP-001\",\n  \"productionDate\": \"2025-06-15\",\n  \"logoUrl\": \"https://example.com/logo.png\",\n  \"organization\": { \"id\": 1 },\n  \"operatingSystem\": { \"id\": 1 }\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8600/api/applications",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8600",
+          "path": ["api", "applications"]
+        }
+      }
+    },
+    {
+      "name": "Update Application",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Application Modifiée\",\n  \"description\": \"Description modifiée\",\n  \"status\": \"inactive\",\n  \"hostingEnvironment\": \"on-premise\",\n  \"startDate\": \"2025-02-01\",\n  \"criticality\": \"moyenne\",\n  \"code\": \"APP-001\",\n  \"productionDate\": \"2025-07-01\",\n  \"logoUrl\": \"https://example.com/logo-v2.png\",\n  \"organization\": { \"id\": 1 },\n  \"operatingSystem\": { \"id\": 1 }\n}"
+        },
+        "url": {
+          "raw": "http://localhost:8600/api/applications/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8600",
+          "path": ["api", "applications", "1"]
+        }
+      }
+    },
+    {
+      "name": "Delete Application",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8600/api/applications/1",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8600",
+          "path": ["api", "applications", "1"]
+        }
+      }
+    }
+  ]
+}
