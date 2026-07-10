@@ -1,0 +1,264 @@
+{
+  "project": "Demo API - Mauritanie",
+  "base_url": "http://localhost:8600",
+  "description": "Fichier contenant tous les endpoints API et des exemples de noms mauritaniens pour les tests",
+  "api_endpoints": {
+    "auth": {
+      "base": "/api/auth",
+      "endpoints": [
+        { "method": "POST", "path": "/api/auth/register", "description": "Inscription utilisateur" },
+        { "method": "POST", "path": "/api/auth/login", "description": "Connexion utilisateur" }
+      ]
+    },
+    "organizations": {
+      "base": "/api/organizations",
+      "endpoints": [
+        { "method": "GET", "path": "/api/organizations", "description": "Liste toutes les organisations" },
+        { "method": "GET", "path": "/api/organizations/{id}", "description": "Organisation par ID" },
+        { "method": "POST", "path": "/api/organizations", "description": "Créer une organisation" },
+        { "method": "PUT", "path": "/api/organizations/{id}", "description": "Modifier une organisation" },
+        { "method": "DELETE", "path": "/api/organizations/{id}", "description": "Supprimer une organisation" }
+      ]
+    },
+    "users": {
+      "base": "/api/users",
+      "endpoints": [
+        { "method": "GET", "path": "/api/users", "description": "Liste tous les utilisateurs" },
+        { "method": "GET", "path": "/api/users/{id}", "description": "Utilisateur par ID" },
+        { "method": "POST", "path": "/api/users", "description": "Créer un utilisateur" },
+        { "method": "PUT", "path": "/api/users/{id}", "description": "Modifier un utilisateur" },
+        { "method": "DELETE", "path": "/api/users/{id}", "description": "Supprimer un utilisateur" }
+      ]
+    },
+    "applications": {
+      "base": "/api/applications",
+      "endpoints": [
+        { "method": "GET", "path": "/api/applications", "description": "Liste toutes les applications" },
+        { "method": "GET", "path": "/api/applications/{id}", "description": "Application par ID" },
+        { "method": "POST", "path": "/api/applications", "description": "Créer une application" },
+        { "method": "PUT", "path": "/api/applications/{id}", "description": "Modifier une application" },
+        { "method": "DELETE", "path": "/api/applications/{id}", "description": "Supprimer une application" }
+      ]
+    },
+    "application_technologies": {
+      "base": "/api/application-technologies",
+      "endpoints": [
+        { "method": "GET", "path": "/api/application-technologies", "description": "Liste toutes les technologies d'application" },
+        { "method": "GET", "path": "/api/application-technologies/{applicationId}/{technologyId}", "description": "Technologie d'application par ID composite" },
+        { "method": "GET", "path": "/api/application-technologies/application/{applicationId}", "description": "Technologies par application" },
+        { "method": "GET", "path": "/api/application-technologies/technology/{technologyId}", "description": "Technologies par technology" },
+        { "method": "POST", "path": "/api/application-technologies", "description": "Associer une technologie à une application" },
+        { "method": "PUT", "path": "/api/application-technologies/{applicationId}/{technologyId}", "description": "Modifier l'association" },
+        { "method": "DELETE", "path": "/api/application-technologies/{applicationId}/{technologyId}", "description": "Supprimer l'association" }
+      ]
+    },
+    "technologies": {
+      "base": "/api/technologies",
+      "endpoints": [
+        { "method": "GET", "path": "/api/technologies", "description": "Liste toutes les technologies" },
+        { "method": "GET", "path": "/api/technologies/{id}", "description": "Technologie par ID" },
+        { "method": "POST", "path": "/api/technologies", "description": "Créer une technologie" },
+        { "method": "PUT", "path": "/api/technologies/{id}", "description": "Modifier une technologie" },
+        { "method": "DELETE", "path": "/api/technologies/{id}", "description": "Supprimer une technologie" }
+      ]
+    },
+    "operating_systems": {
+      "base": "/api/operating-systems",
+      "endpoints": [
+        { "method": "GET", "path": "/api/operating-systems", "description": "Liste tous les systèmes d'exploitation" },
+        { "method": "GET", "path": "/api/operating-systems/{id}", "description": "Système d'exploitation par ID" },
+        { "method": "POST", "path": "/api/operating-systems", "description": "Créer un système d'exploitation" },
+        { "method": "PUT", "path": "/api/operating-systems/{id}", "description": "Modifier un système d'exploitation" },
+        { "method": "DELETE", "path": "/api/operating-systems/{id}", "description": "Supprimer un système d'exploitation" }
+      ]
+    },
+    "dependency_types": {
+      "base": "/api/dependency-types",
+      "endpoints": [
+        { "method": "GET", "path": "/api/dependency-types", "description": "Liste tous les types de dépendances" },
+        { "method": "GET", "path": "/api/dependency-types/{id}", "description": "Type de dépendance par ID" },
+        { "method": "POST", "path": "/api/dependency-types", "description": "Créer un type de dépendance" },
+        { "method": "PUT", "path": "/api/dependency-types/{id}", "description": "Modifier un type de dépendance" },
+        { "method": "DELETE", "path": "/api/dependency-types/{id}", "description": "Supprimer un type de dépendance" }
+      ]
+    },
+    "dependencies": {
+      "base": "/api/dependencies",
+      "endpoints": [
+        { "method": "GET", "path": "/api/dependencies", "description": "Liste toutes les dépendances" },
+        { "method": "GET", "path": "/api/dependencies/{id}", "description": "Dépendance par ID" },
+        { "method": "POST", "path": "/api/dependencies", "description": "Créer une dépendance" },
+        { "method": "PUT", "path": "/api/dependencies/{id}", "description": "Modifier une dépendance" },
+        { "method": "DELETE", "path": "/api/dependencies/{id}", "description": "Supprimer une dépendance" }
+      ]
+    },
+    "dashboard": {
+      "base": "/api/dashboard",
+      "endpoints": [
+        { "method": "GET", "path": "/api/dashboard/stats", "description": "Statistiques du tableau de bord" }
+      ]
+    }
+  },
+  "mauritanian_names_examples": {
+    "description": "Exemples de noms mauritaniens (prénoms et noms de famille) pour les tests des endpoints",
+    "first_names_male": [
+      "Mohamed", "Ahmed", "Sidi", "Cheikh", "Abdallah", "Mamadou", "Oumar", "Brahim",
+      "Salem", "Yahya", "Ely", "Mokhtar", "Hassen", "Baba", "Souleymane", "Hamadi",
+      "Isselmou", "Alioune", "Elhadi", "Cheddad", "Moustapha", "Abderrahmane", "Ghoulam",
+      "Vall", "Zein", "Dahmane", "Mbarek", "Bechir", "Houssein", "Taleb", "Lahbib",
+      "Barew", "Horma", "Khroum", "Elboukhary", "Mounir", "Amadou", "Boubacar", "Sidi-Mohamed"
+    ],
+    "first_names_female": [
+      "Mariem", "Aminata", "Fatimata", "Khadijetou", "Zeinabou", "Aicha", "Maimouna",
+      "Hawa", "Safietou", "Salma", "Mina", "Aissata", "Roumayssa", "Hababa",
+      "Toutou", "Mounina", "Rabab", "Nema", "Salka", "Halima", "Nafissatou",
+      "Hindou", "Deiba", "Barka", "Tata", "Mounana", "Safia", "Lalla",
+      "Mariam", "Adama", "Ramatoulaye", "Tourad", "Mekfoula", "Seynabou", "Diah"
+    ],
+    "last_names": [
+      "Ould Mohamed", "Ould Ahmed", "Ould Sidi", "Ould Cheikh", "Ould Abdallah",
+      "Ould Brahim", "Ould Salem", "Ould Yahya", "Ould Ely", "Ould Vall",
+      "Ould Moustapha", "Ould Hassen", "Ould Baba", "Mint Mohamed", "Mint Ahmed",
+      "Mint Sidi", "Mint Cheikh", "Mint Abdallah", "Mint Brahim", "Mint Salem",
+      "Sy", "Diallo", "Ba", "Diop", "Sow", "Kane", "Ndiaye", "Fall", "Barry",
+      "Bah", "Dicko", "Sall", "Camara", "Cissé", "Traoré", "Ly", "Lô",
+      "Ould Abderrahmane", "Ould Lehbib", "Ould Mbarek", "Mint Moustapha"
+    ],
+    "full_name_examples": [
+      "Mohamed Ould Ahmed",
+      "Mariem Mint Mohamed",
+      "Ahmed Ould Sidi",
+      "Fatimata Mint Brahim",
+      "Sidi Ould Abdallah",
+      "Khadijetou Mint Salem",
+      "Cheikh Ould Vall",
+      "Aminata Sy",
+      "Brahim Ould Moustapha",
+      "Zeinabou Mint Cheikh",
+      "Salem Ould Baba",
+      "Maimouna Diallo",
+      "Yahya Ould Ely",
+      "Aicha Mint Ahmed",
+      "Elhadi Ould Hassen",
+      "Mariem Fall"
+    ],
+    "organization_examples": [
+      "Ministère de la Transformation Numérique",
+      "Société Nationale des Télécommunications",
+      "Banque Centrale de Mauritanie",
+      "Société Nationale Industrielle et Minière (SNIM)",
+      "Nouvelle Compagnie Mauritanienne de l'Énergie",
+      "Université de Nouakchott",
+      "Agence Nationale de la Sécurité Sanitaire",
+      "Port de Nouakchott",
+      "Air Mauritanie",
+      "Mauritania Telecom",
+      "Chinguity Pétrole",
+      "Caisse Nationale d'Épargne et de Sécurité",
+      "Hôpital National de Nouakchott",
+      "SONIM SA",
+      "Maurifish",
+      "Mauritania Railways (MCM)",
+      "Bureau d'Études et de Réalisations Industrielles (BERI)",
+      "Tawazoun Holding",
+      "Mauritanienne de l'Assurance",
+      "Entreprise Nationale de Distribution de l'Eau"
+    ]
+  },
+  "example_requests": {
+    "auth": {
+      "register": {
+        "body": {
+          "fullName": "Mohamed Ould Ahmed",
+          "email": "mohamed.ouldahmed@example.mr",
+          "password": "password123",
+          "organizationId": 1
+        }
+      },
+      "login": {
+        "body": {
+          "email": "mohamed.ouldahmed@example.mr",
+          "password": "password123"
+        }
+      }
+    },
+    "organization": {
+      "create": {
+        "body": {
+          "name": "Ministère de la Transformation Numérique",
+          "description": "Organisation gouvernementale chargée de la transformation numérique en Mauritanie"
+        }
+      }
+    },
+    "user": {
+      "create": {
+        "body": {
+          "fullName": "Fatimata Mint Brahim",
+          "email": "fatimata.mintbrahim@example.mr",
+          "password": "secret123",
+          "role": "ADMIN",
+          "organizationId": 1
+        }
+      }
+    },
+    "application": {
+      "create": {
+        "body": {
+          "name": "Système de Gestion des Ressources Humaines",
+          "description": "Application de gestion RH pour la SNIM",
+          "status": "active",
+          "hostingEnvironment": "cloud",
+          "startDate": "2025-01-01",
+          "criticality": "haute",
+          "code": "GRH-001",
+          "productionDate": "2025-06-15",
+          "logoUrl": "https://example.com/logo.png",
+          "organizationId": 1,
+          "operatingSystemId": 1
+        }
+      }
+    },
+    "technology": {
+      "create": {
+        "body": {
+          "name": "Java 21"
+        }
+      }
+    },
+    "operating_system": {
+      "create": {
+        "body": {
+          "name": "Ubuntu 24.04 LTS",
+          "type": "Linux"
+        }
+      }
+    },
+    "dependency_type": {
+      "create": {
+        "body": {
+          "type": "HTTP"
+        }
+      }
+    },
+    "dependency": {
+      "create": {
+        "body": {
+          "sourceApplicationId": 1,
+          "targetApplicationId": 2,
+          "dependencyTypeId": 1
+        }
+      }
+    },
+    "application_technology": {
+      "create": {
+        "body": {
+          "id": {
+            "applicationId": 1,
+            "technologyId": 1
+          },
+          "version": "1.0.0"
+        }
+      }
+    }
+  }
+}

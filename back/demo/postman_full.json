@@ -1,0 +1,815 @@
+{
+	"info": {
+		"name": "Demo API - Complete",
+		"description": "Collection complète de tous les endpoints de l'API Spring Boot — alignée sur le contrat Frontend (client.ts)",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Register",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fullName\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"password\": \"password123\",\n  \"organizationId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/register",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "register"]
+						}
+					}
+				},
+				{
+					"name": "Login",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"john@example.com\",\n  \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "login"]
+						}
+					}
+				},
+				{
+					"name": "Get User By ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/auth/user/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "user", "1"]
+						}
+					}
+				},
+				{
+					"name": "Reset Password Request",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"john@example.com\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/reset-password-request",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "reset-password-request"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Users",
+			"item": [
+				{
+					"name": "Get All Users",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/users",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"]
+						}
+					}
+				},
+				{
+					"name": "Get User By ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/users/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users", "1"]
+						}
+					}
+				},
+				{
+					"name": "Create User",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fullName\": \"Jane Smith\",\n  \"email\": \"jane@example.com\",\n  \"password\": \"secret123\",\n  \"role\": \"ADMIN\",\n  \"organizationId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/users",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users"]
+						}
+					}
+				},
+				{
+					"name": "Update User",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fullName\": \"Jane Smith Updated\",\n  \"email\": \"jane@example.com\",\n  \"password\": \"newpass456\",\n  \"role\": \"USER\",\n  \"organizationId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/users/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users", "1"]
+						}
+					}
+				},
+				{
+					"name": "Delete User",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/users/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users", "1"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Organizations",
+			"item": [
+				{
+					"name": "Get All Organizations",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/organizations",
+							"host": ["{{base_url}}"],
+							"path": ["api", "organizations"]
+						}
+					}
+				},
+				{
+					"name": "Get Organization By ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/organizations/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "organizations", "1"]
+						}
+					}
+				},
+				{
+					"name": "Create Organization",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Acme Corp\",\n  \"description\": \"Main organization\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/organizations",
+							"host": ["{{base_url}}"],
+							"path": ["api", "organizations"]
+						}
+					}
+				},
+				{
+					"name": "Update Organization",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Acme Corp Updated\",\n  \"description\": \"Updated description\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/organizations/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "organizations", "1"]
+						}
+					}
+				},
+				{
+					"name": "Delete Organization",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/organizations/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "organizations", "1"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Applications",
+			"item": [
+				{
+					"name": "Get All Applications",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/applications",
+							"host": ["{{base_url}}"],
+							"path": ["api", "applications"]
+						}
+					}
+				},
+				{
+					"name": "Get Application By ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/applications/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "applications", "1"]
+						}
+					}
+				},
+				{
+					"name": "Get Applications By Organization",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/applications/org/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "applications", "org", "1"]
+						}
+					}
+				},
+				{
+					"name": "Create Application",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Mon Application\",\n  \"description\": \"Description de l'application\",\n  \"status\": \"active\",\n  \"hostingEnvironment\": \"cloud\",\n  \"startDate\": \"2025-01-01\",\n  \"criticality\": \"haute\",\n  \"code\": \"APP-001\",\n  \"productionDate\": \"2025-06-15\",\n  \"logoUrl\": \"https://example.com/logo.png\",\n  \"organizationId\": 1,\n  \"operatingSystemId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/applications",
+							"host": ["{{base_url}}"],
+							"path": ["api", "applications"]
+						}
+					}
+				},
+				{
+					"name": "Update Application",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Application Modifiée\",\n  \"description\": \"Description modifiée\",\n  \"status\": \"inactive\",\n  \"hostingEnvironment\": \"on-premise\",\n  \"startDate\": \"2025-02-01\",\n  \"criticality\": \"moyenne\",\n  \"code\": \"APP-001\",\n  \"productionDate\": \"2025-07-01\",\n  \"logoUrl\": \"https://example.com/logo-v2.png\",\n  \"organizationId\": 1,\n  \"operatingSystemId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/applications/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "applications", "1"]
+						}
+					}
+				},
+				{
+					"name": "Delete Application",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/applications/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "applications", "1"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Technologies",
+			"item": [
+				{
+					"name": "Get All Technologies",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/technologies",
+							"host": ["{{base_url}}"],
+							"path": ["api", "technologies"]
+						}
+					}
+				},
+				{
+					"name": "Get Technology By ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/technologies/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "technologies", "1"]
+						}
+					}
+				},
+				{
+					"name": "Create Technology",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Java\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/technologies",
+							"host": ["{{base_url}}"],
+							"path": ["api", "technologies"]
+						}
+					}
+				},
+				{
+					"name": "Update Technology",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Java 21\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/technologies/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "technologies", "1"]
+						}
+					}
+				},
+				{
+					"name": "Delete Technology",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/technologies/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "technologies", "1"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Application Technologies",
+			"item": [
+				{
+					"name": "Get All Application Technologies",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/application-technologies",
+							"host": ["{{base_url}}"],
+							"path": ["api", "application-technologies"]
+						}
+					}
+				},
+				{
+					"name": "Get By Application ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/application-technologies/application/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "application-technologies", "application", "1"]
+						}
+					}
+				},
+				{
+					"name": "Get By Technology ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/application-technologies/technology/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "application-technologies", "technology", "1"]
+						}
+					}
+				},
+				{
+					"name": "Get By Composite ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/application-technologies/1/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "application-technologies", "1", "1"]
+						}
+					}
+				},
+				{
+					"name": "Create Application Technology",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": {\n    \"applicationId\": 1,\n    \"technologyId\": 1\n  },\n  \"version\": \"1.0.0\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/application-technologies",
+							"host": ["{{base_url}}"],
+							"path": ["api", "application-technologies"]
+						}
+					}
+				},
+				{
+					"name": "Update Application Technology",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": {\n    \"applicationId\": 1,\n    \"technologyId\": 1\n  },\n  \"version\": \"2.0.0\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/application-technologies/1/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "application-technologies", "1", "1"]
+						}
+					}
+				},
+				{
+					"name": "Delete Application Technology",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/application-technologies/1/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "application-technologies", "1", "1"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Operating Systems",
+			"item": [
+				{
+					"name": "Get All Operating Systems",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/operating-systems",
+							"host": ["{{base_url}}"],
+							"path": ["api", "operating-systems"]
+						}
+					}
+				},
+				{
+					"name": "Get Operating System By ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/operating-systems/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "operating-systems", "1"]
+						}
+					}
+				},
+				{
+					"name": "Create Operating System",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Ubuntu 22.04\",\n  \"type\": \"Linux\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/operating-systems",
+							"host": ["{{base_url}}"],
+							"path": ["api", "operating-systems"]
+						}
+					}
+				},
+				{
+					"name": "Update Operating System",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Ubuntu 24.04\",\n  \"type\": \"Linux\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/operating-systems/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "operating-systems", "1"]
+						}
+					}
+				},
+				{
+					"name": "Delete Operating System",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/operating-systems/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "operating-systems", "1"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Dependency Types",
+			"item": [
+				{
+					"name": "Get All Dependency Types",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dependency-types",
+							"host": ["{{base_url}}"],
+							"path": ["api", "dependency-types"]
+						}
+					}
+				},
+				{
+					"name": "Get Dependency Type By ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dependency-types/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "dependency-types", "1"]
+						}
+					}
+				},
+				{
+					"name": "Create Dependency Type",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"type\": \"HTTP\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/dependency-types",
+							"host": ["{{base_url}}"],
+							"path": ["api", "dependency-types"]
+						}
+					}
+				},
+				{
+					"name": "Update Dependency Type",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"type\": \"GRPC\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/dependency-types/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "dependency-types", "1"]
+						}
+					}
+				},
+				{
+					"name": "Delete Dependency Type",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dependency-types/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "dependency-types", "1"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Dependencies",
+			"item": [
+				{
+					"name": "Get All Dependencies",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dependencies",
+							"host": ["{{base_url}}"],
+							"path": ["api", "dependencies"]
+						}
+					}
+				},
+				{
+					"name": "Get Dependency By ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dependencies/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "dependencies", "1"]
+						}
+					}
+				},
+				{
+					"name": "Create Dependency",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sourceApplicationId\": 1,\n  \"targetApplicationId\": 2,\n  \"dependencyTypeId\": 1\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/dependencies",
+							"host": ["{{base_url}}"],
+							"path": ["api", "dependencies"]
+						}
+					}
+				},
+				{
+					"name": "Update Dependency",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sourceApplicationId\": 1,\n  \"targetApplicationId\": 3,\n  \"dependencyTypeId\": 2\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/dependencies/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "dependencies", "1"]
+						}
+					}
+				},
+				{
+					"name": "Delete Dependency",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dependencies/1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "dependencies", "1"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Dashboard",
+			"item": [
+				{
+					"name": "Get Dashboard Stats",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/stats",
+							"host": ["{{base_url}}"],
+							"path": ["api", "stats"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Contact",
+			"item": [
+				{
+					"name": "Submit Contact Message",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"user@example.com\",\n  \"observation\": \"Message de test pour le support\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/contact",
+							"host": ["{{base_url}}"],
+							"path": ["api", "contact"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Search",
+			"item": [
+				{
+					"name": "Search Applications",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/search?q=app&orgId=1",
+							"host": ["{{base_url}}"],
+							"path": ["api", "search"],
+							"query": [
+								{ "key": "q", "value": "app" },
+								{ "key": "orgId", "value": "1" }
+							]
+						}
+					}
+				},
+				{
+					"name": "Search Applications (all orgs)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/search?q=app",
+							"host": ["{{base_url}}"],
+							"path": ["api", "search"],
+							"query": [
+								{ "key": "q", "value": "app" }
+							]
+						}
+					}
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8600",
+			"type": "string"
+		}
+	]
+}
