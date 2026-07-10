@@ -173,7 +173,47 @@ export function buildApplicationPayload(formData, orgId) {
     productionDate: formData.production_date || null
   }
   if (formData.operating_system_id || formData.operatingSystemId) {
-    payload.operatingSystemId = parseInt(formData.operating_system_id || formData.operatingSystemId, 10)
+	payload.operatingSystemId = parseInt(formData.operating_system_id || formData.operatingSystemId, 10)
   }
   return payload
+}
+
+/* ══════════════════════════════════════════════
+   Dependency Graph API
+══════════════════════════════════════════════ */
+export async function getDependencies() {
+  const res = await apiFetch('/api/dependencies')
+  if (!res.ok) throw new Error('Erreur lors du chargement des dépendances')
+  return res.json()
+}
+
+export async function createDependency(sourceAppId, targetAppId, relationshipType, description) {
+  const res = await apiFetch('/api/dependencies', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sourceApplicationId: sourceAppId, targetApplicationId: targetAppId, relationshipType: relationshipType || '', description: description || '' })
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.message || "Erreur lors de la création de la dépendance")
+  }
+  return res.json()
+}
+
+export async function createDependenciesBatch(requests) {
+  const res = await apiFetch('/api/dependencies/batch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(requests)
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.message || "Erreur lors de la création des dépendances")
+  }
+  return res.json()
+}
+
+export async function deleteDependency(id) {
+  const res = await apiFetch(`/api/dependencies/${id}`, { method: 'DELETE' })
+  if (!res.ok) throw new Error('Erreur lors de la suppression de la dépendance')
 }

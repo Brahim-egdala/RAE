@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react'
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ProfileModal from '../components/ProfileModal.jsx'
-import { transformApplication, transformApplicationList, transformApplicationSingle, buildApplicationPayload, transformUser, apiFetch, clearAuthToken, uploadAppLogo, removeAppLogo, sendMessage, getInbox, getSentMessages, markMessageRead, getUnreadMessageCount } from '../utils/api.js'
+import { transformApplication, transformApplicationList, transformApplicationSingle, buildApplicationPayload, transformUser, apiFetch, clearAuthToken, uploadAppLogo, removeAppLogo, sendMessage, getInbox, getSentMessages, markMessageRead, getUnreadMessageCount, getDependencies, createDependenciesBatch, deleteDependency } from '../utils/api.js'
 import { logoUrl } from '../utils/assets.js'
 
 /* ─────────────────────────────────────────────────────────────
@@ -135,7 +135,7 @@ function ConfirmModal({ open, title, message, onConfirm, onCancel }) {
     setLoading(false)
   }
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ background: 'var(--white)', borderRadius: 'var(--radius-lg)', padding: '32px', maxWidth: '420px', width: '90%', boxShadow: 'var(--shadow-lg)' }}>
         <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--gray-900)', marginBottom: '12px' }}>{title}</div>
         <div style={{ color: 'var(--gray-600)', fontSize: '0.92rem', lineHeight: 1.6, marginBottom: '24px' }}>{message}</div>
@@ -164,6 +164,78 @@ function Toast({ msg, type, onClose }) {
       <span>{type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️'}</span>
       <span style={{ flex: 1 }}>{msg}</span>
       <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, padding: 0, marginLeft: '8px' }}>×</button>
+    </div>
+  )
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Dependency graph – visual directed graph with circular
+   logo nodes, SVG arrows, and relationship type labels.
+───────────────────────────────────────────────────────────── */
+function DependencyGraph({ currentApp, apps, dependencies }) {
+  const [expandedDescs, setExpandedDescs] = React.useState({})
+  if (!currentApp || apps.length === 0) return null
+  const edges = dependencies.filter(d =>
+    d.sourceApplicationId === currentApp.id || d.targetApplicationId === currentApp.id
+  )
+  if (edges.length === 0) return (
+    <div style={{ fontStyle: 'italic', color: 'var(--gray-500)', fontSize: '0.9rem', textAlign: 'center', padding: '32px 0' }}>Aucune relation de dépendance.</div>
+  )
+
+  const relatedData = edges.map(edge => ({
+    edge,
+    relatedApp: apps.find(a => a.id === (edge.sourceApplicationId === currentApp.id ? edge.targetApplicationId : edge.sourceApplicationId))
+  })).filter(d => d.relatedApp)
+
+  if (relatedData.length === 0) return null
+
+  const toggleDesc = (edgeId, e) => {
+    e.stopPropagation()
+    setExpandedDescs(prev => ({ ...prev, [edgeId]: !prev[edgeId] }))
+  }
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '32px', padding: '20px 8px', minHeight: '200px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+        <div style={{ width: '66px', height: '66px', borderRadius: '50%', overflow: 'hidden', border: '3px solid var(--green)', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <AppLogo src={currentApp.logoUrl} alt={currentApp.name} size={62} style={{ borderRadius: '50%', border: 'none' }} />
+        </div>
+        <span style={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--green)', textAlign: 'center', maxWidth: '74px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentApp.name}</span>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', flexShrink: 0 }}>
+        {relatedData.map(({ edge, relatedApp }, idx) => {
+          const edgeKey = edge.id || `${edge.sourceApplicationId}-${edge.targetApplicationId}`
+          const isExpanded = expandedDescs[edgeKey]
+          const descLong = edge.description && edge.description.length > 28
+          return (
+            <div key={edgeKey} style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
+              <svg width="110" height="48" viewBox="0 0 110 48" style={{ flexShrink: 0, overflow: 'visible' }}>
+                <defs>
+                  <marker id={`arrDep${idx}`} markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="#999" />
+                  </marker>
+                </defs>
+                <line x1="4" y1="22" x2="100" y2="22" stroke="#999" strokeWidth="2" markerEnd={`url(#arrDep${idx})`} />
+                <text x="52" y="12" textAnchor="middle" fill="#666" fontSize="10" fontWeight="700" style={{ textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                  {edge.relationshipType || 'dépend'}
+                </text>
+                {edge.description ? (
+                  <text x="52" y="40" textAnchor="middle" fill={descLong ? '#555' : '#888'} fontSize="9" fontStyle="italic" style={{ cursor: descLong ? 'pointer' : 'default', textDecoration: descLong ? 'underline dotted' : 'none' }} onClick={descLong ? e => toggleDesc(edgeKey, e) : undefined}>
+                    {isExpanded ? edge.description : (descLong ? edge.description.slice(0, 27) + '…' : edge.description)}
+                  </text>
+                ) : null}
+              </svg>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                <div style={{ width: '56px', height: '56px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--gray-300)', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <AppLogo src={relatedApp.logoUrl} alt={relatedApp.name} size={52} style={{ borderRadius: '50%', border: 'none' }} />
+                </div>
+                <span style={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--gray-700)', textAlign: 'center', maxWidth: '64px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{relatedApp.name}</span>
+              </div>
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -308,6 +380,59 @@ function DashboardPage() {
   const [composeLoading, setComposeLoading] = useState(false)
   const [msgUnreadCount, setMsgUnreadCount] = useState(0)
 
+  /* ── Dependencies ── */
+  const [allDeps, setAllDeps] = useState([])
+  const [depsLoading, setDepsLoading] = useState(false)
+  const loadAllDeps = useCallback(() => {
+    setDepsLoading(true)
+    getDependencies()
+      .then(d => {
+        if (Array.isArray(d)) setAllDeps(d)
+        else if (d && d.dependencies) setAllDeps(d.dependencies)
+        else setAllDeps([])
+      })
+      .catch(() => setAllDeps([]))
+      .finally(() => setDepsLoading(false))
+  }, [])
+
+  /* ── Dependency form entries ── */
+  const [depEntries, setDepEntries] = useState([])
+  const handleDepChange = (index, field, value) => {
+    setDepEntries(prev => {
+      const next = [...prev]
+      next[index] = { ...next[index], [field]: value }
+      return next
+    })
+  }
+  const addDepEntry = () => setDepEntries(prev => [...prev, { targetAppId: '', relationshipType: '', description: '' }])
+  const removeDepEntry = (index) => setDepEntries(prev => prev.filter((_, i) => i !== index))
+  const resetDepEntries = (existingDeps) => {
+    if (existingDeps && existingDeps.length > 0) {
+      setDepEntries(existingDeps.map(d => ({ targetAppId: d.targetApplicationId, relationshipType: d.relationshipType || '', description: d.description || '' })))
+    } else {
+      setDepEntries([])
+    }
+  }
+
+  /* ── Save dependencies after app create / edit ── */
+  const saveAppDependencies = async (appId) => {
+    if (!appId) return
+    const existing = allDeps.filter(d => d.sourceApplicationId === appId)
+    for (const dep of existing) {
+      try { await deleteDependency(dep.id) } catch {}
+    }
+    if (depEntries.length === 0) return
+    const requests = depEntries
+      .filter(e => e.targetAppId)
+      .map(e => ({ sourceApplicationId: appId, targetApplicationId: Number(e.targetAppId), relationshipType: e.relationshipType || '', description: e.description || '' }))
+    if (requests.length > 0) {
+      try { await createDependenciesBatch(requests) } catch (err) { showToast('Erreur lors de la sauvegarde des dépendances: ' + err.message, 'error') }
+    }
+  }
+
+  /* ── Form validation errors ── */
+  const [formErrors, setFormErrors] = useState({})
+
   /* ══════════════════════════════════════════════
      INIT
   ══════════════════════════════════════════════ */
@@ -327,6 +452,7 @@ function DashboardPage() {
     setCurrentDate(`${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`)
 
     loadStats()
+    loadAllDeps()
 
     apiFetch('/api/operating-systems')
       .then(r => r.json())
@@ -424,13 +550,13 @@ function DashboardPage() {
   ══════════════════════════════════════════════ */
   const navigate_section = (page) => {
     setCurrentSection(page)
-    if (page === 'applications') loadApplications()
+    if (page === 'applications') { loadApplications(); loadAllDeps() }
     else if (page === 'organizations') {
       if (isGlobalAdmin) { setOrgMgmtView('list'); loadOrgMgmt() }
-      else { setOrgView('list'); loadOrgApps() }
+      else { setOrgView('list'); loadOrgApps(); loadAllDeps() }
     }
     else if (page === 'users') loadUsers()
-    else if (page === 'manage-applications') loadAdminApps()
+    else if (page === 'manage-applications') { loadAdminApps(); loadAllDeps() }
     else if (page === 'manage-org-admins') loadOrgAdmins()
     else if (page === 'notifications') loadNotifications()
     else if (page === 'messages') { loadInbox(); loadSentMessages() }
@@ -480,8 +606,11 @@ function DashboardPage() {
       const techStr = Array.isArray(app.technologies) ? app.technologies.map(t => t.name).join('\n') : (app.technologies || '')
       const depStr = typeof app.dependencies === 'string' ? app.dependencies : ''
       setAppsFormData({ id: app.id, name: app.name || '', description: app.description || '', code: app.code || '', version: app.version || '', status: app.status || 'ACTIVE', criticality: app.criticality || 'MEDIUM', hosting_environment: app.hosting_environment || 'Cloud', operating_system_id: app.operating_system_id || '', logoUrl: app.logoUrl || '', technologies: techStr, dependencies: depStr, start_date: app.start_date || '', production_date: app.production_date || '' })
+      const existing = allDeps.filter(d => d.sourceApplicationId === app.id)
+      resetDepEntries(existing)
     } else {
       setAppsFormData({ id: '', name: '', description: '', code: '', version: '', status: 'ACTIVE', criticality: 'MEDIUM', hosting_environment: 'Cloud', operating_system_id: '', logoUrl: '', technologies: '', dependencies: '', start_date: '', production_date: '' })
+      resetDepEntries()
     }
     setLogoFile(null)
     setAppsFormView(true)
@@ -489,6 +618,13 @@ function DashboardPage() {
 
   const submitAppForm = async (e) => {
     e.preventDefault()
+    setFormErrors({})
+    const errors = {}
+    if (!appsFormData.name || !appsFormData.name.trim()) errors.name = 'Le nom est requis.'
+    if (!appsFormData.code || !appsFormData.code.trim()) errors.code = 'Le code est requis.'
+    else if (appsFormData.code.length !== 3 || isNaN(appsFormData.code)) errors.code = 'Le code doit contenir exactement 3 chiffres.'
+    if (!appsFormData.logoUrl && !logoFile) errors.logo = 'Le logo est requis.'
+    if (Object.keys(errors).length > 0) { setFormErrors(errors); setAppsFormLoading(false); return }
     setAppsFormLoading(true)
     try {
       const orgId = authUser.organization ? authUser.organization.id : null
@@ -508,9 +644,11 @@ function DashboardPage() {
             showToast('Application sauvegardée mais échec du téléchargement du logo: ' + err.message, 'error')
           }
         }
+        if (savedAppId) await saveAppDependencies(savedAppId)
         showToast(appsFormData.id ? 'Application modifiée avec succès !' : 'Application créée avec succès !')
         setAppsFormView(false)
         loadApplications()
+        loadAllDeps()
       } else {
         try { const d = await res.json(); showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error') } catch { showToast('Erreur serveur.', 'error') }
       }
@@ -660,10 +798,13 @@ function DashboardPage() {
         const depStr = typeof app.dependencies === 'string' ? app.dependencies : ''
         setOrgFormData({ id: app.id, name: app.name || '', description: app.description || '', code: app.code || '', version: app.version || '', status: app.status || 'ACTIVE', criticality: app.criticality || 'MEDIUM', hosting_environment: app.hosting_environment || 'Cloud', operating_system_id: app.operating_system_id || '', logoUrl: app.logoUrl || '', technologies: techStr, dependencies: depStr, start_date: app.start_date || '', production_date: app.production_date || '' })
         setOrgFormTitle("Modifier l'application")
+        const existing = allDeps.filter(d => d.sourceApplicationId === app.id)
+        resetDepEntries(existing)
       }
     } else {
       setOrgFormData({ id: '', name: '', description: '', code: '', version: '', status: 'ACTIVE', criticality: 'MEDIUM', hosting_environment: 'Cloud', operating_system_id: '', logoUrl: '', technologies: '', dependencies: '', start_date: '', production_date: '' })
       setOrgFormTitle('Nouvelle Application')
+      resetDepEntries()
     }
     setLogoFile(null)
     setOrgView('form')
@@ -685,6 +826,13 @@ function DashboardPage() {
     if (!authUser) return
     const orgId = authUser.organization ? authUser.organization.id : null
     if (!orgId) { showToast('Erreur: Organisation introuvable.', 'error'); return }
+    setFormErrors({})
+    const errors = {}
+    if (!orgFormData.name || !orgFormData.name.trim()) errors.name = 'Le nom est requis.'
+    if (!orgFormData.code || !orgFormData.code.trim()) errors.code = 'Le code est requis.'
+    else if (orgFormData.code.length !== 3 || isNaN(orgFormData.code)) errors.code = 'Le code doit contenir exactement 3 chiffres.'
+    if (!orgFormData.logoUrl && !logoFile) errors.logo = 'Le logo est requis.'
+    if (Object.keys(errors).length > 0) { setFormErrors(errors); return }
     setOrgFormLoading(true)
     const payload = buildApplicationPayload(orgFormData, orgId)
     const url = orgFormData.id ? '/api/applications/' + orgFormData.id : '/api/applications'
@@ -693,15 +841,17 @@ function DashboardPage() {
       const res = await apiFetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       const d = await res.json()
       if (d.success) {
+        const savedId = orgFormData.id || d.id
         if (logoFile) {
           try {
-            await uploadAppLogo(orgFormData.id || d.id, logoFile)
+            await uploadAppLogo(savedId, logoFile)
             setLogoFile(null)
           } catch (err) {
             showToast('Application sauvegardée mais échec du logo: ' + err.message, 'error')
           }
         }
-        showToast('Application enregistrée avec succès !'); setOrgView('list'); loadOrgApps()
+        if (savedId) await saveAppDependencies(savedId)
+        showToast('Application enregistrée avec succès !'); setOrgView('list'); loadOrgApps(); loadAllDeps()
       }
       else showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error')
     } catch { showToast('Erreur serveur lors de la sauvegarde.', 'error') }
@@ -762,9 +912,12 @@ function DashboardPage() {
         start_date: app.start_date || '', production_date: app.production_date || ''
       })
       setAdminAppFormTitle("Modifier l'application")
+      const existing = allDeps.filter(d => d.sourceApplicationId === app.id)
+      resetDepEntries(existing)
     } else {
       setAdminAppFormData({ id: '', name: '', description: '', code: '', version: '', status: 'ACTIVE', criticality: 'MEDIUM', hosting_environment: 'Cloud', operating_system_id: '', organizationId: '', logoUrl: '', technologies: '', dependencies: '', start_date: '', production_date: '' })
       setAdminAppFormTitle('Nouvelle Application')
+      resetDepEntries()
     }
     setLogoFile(null)
     setAdminAppsView('form')
@@ -772,6 +925,13 @@ function DashboardPage() {
 
   const saveAdminApp = async (e) => {
     e.preventDefault()
+    setFormErrors({})
+    const errors = {}
+    if (!adminAppFormData.name || !adminAppFormData.name.trim()) errors.name = 'Le nom est requis.'
+    if (!adminAppFormData.code || !adminAppFormData.code.trim()) errors.code = 'Le code est requis.'
+    else if (adminAppFormData.code.length !== 3 || isNaN(adminAppFormData.code)) errors.code = 'Le code doit contenir exactement 3 chiffres.'
+    if (!adminAppFormData.logoUrl && !logoFile) errors.logo = 'Le logo est requis.'
+    if (Object.keys(errors).length > 0) { setFormErrors(errors); return }
     const orgId = parseInt(adminAppFormData.organizationId, 10)
     if (!orgId) { showToast('Veuillez sélectionner une organisation.', 'error'); return }
     setAdminAppFormLoading(true)
@@ -782,18 +942,21 @@ function DashboardPage() {
       const res = await apiFetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       const d = await res.json()
       if (d.success) {
+        const savedId = adminAppFormData.id || d.id
         if (logoFile) {
           try {
-            await uploadAppLogo(adminAppFormData.id || d.id, logoFile)
+            await uploadAppLogo(savedId, logoFile)
             setLogoFile(null)
           } catch (err) {
             showToast('Application sauvegardée mais échec du logo: ' + err.message, 'error')
           }
         }
+        if (savedId) await saveAppDependencies(savedId)
         showToast(adminAppFormData.id ? 'Application modifiée !' : 'Application créée !')
         setAdminAppsView('list')
         loadAdminApps()
         loadStats()
+        loadAllDeps()
       } else showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error')
     } catch { showToast('Erreur serveur.', 'error') }
     setAdminAppFormLoading(false)
@@ -807,7 +970,7 @@ function DashboardPage() {
         closeConfirm()
         try {
           const res = await apiFetch('/api/applications/' + app.id, { method: 'DELETE' })
-          if (res.status === 204 || res.ok) { showToast('Application supprimée.'); loadAdminApps(); loadStats() }
+          if (res.status === 204 || res.ok) { showToast('Application supprimée.'); loadAdminApps(); loadStats(); loadAllDeps() }
           else { try { const d = await res.json(); showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error') } catch { showToast('Erreur serveur.', 'error') } }
         } catch { showToast('Erreur serveur.', 'error') }
       }
@@ -822,7 +985,7 @@ function DashboardPage() {
         closeConfirm()
         try {
           const res = await apiFetch('/api/applications/' + app.id, { method: 'DELETE' })
-          if (res.status === 204 || res.ok) { showToast('Application supprimée.'); setAppsView('list'); loadApplications(); loadStats() }
+          if (res.status === 204 || res.ok) { showToast('Application supprimée.'); setAppsView('list'); loadApplications(); loadStats(); loadAllDeps() }
           else { try { const d = await res.json(); showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error') } catch { showToast('Erreur serveur.', 'error') } }
         } catch { showToast('Erreur serveur.', 'error') }
       }
@@ -1632,18 +1795,42 @@ function DashboardPage() {
                     <button className="btn btn-ghost btn-sm" onClick={() => setAppsFormView(false)}>Annuler</button>
                   </div>
                   <form onSubmit={submitAppForm} style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '600px' }}>
-                    <div><label className="form-label">Nom <span className="form-required">*</span></label><input type="text" className="form-control" required value={appsFormData.name} onChange={e => setAppsFormData({ ...appsFormData, name: e.target.value })} /></div>
+                    <div><label className="form-label">Nom <span className="form-required">*</span></label><input type="text" className="form-control" required value={appsFormData.name} onChange={e => setAppsFormData({ ...appsFormData, name: e.target.value })} />{formErrors.name && <span className="form-error">{formErrors.name}</span>}</div>
                     <div><label className="form-label">Description</label><textarea className="form-control" rows="3" value={appsFormData.description} onChange={e => setAppsFormData({ ...appsFormData, description: e.target.value })}></textarea></div>
-                    <div><label className="form-label">Code</label><input type="text" className="form-control" value={appsFormData.code} onChange={e => setAppsFormData({ ...appsFormData, code: e.target.value })} /></div>
+                    <div><label className="form-label">Code <span className="form-required">*</span></label><input type="text" className="form-control" required maxLength="3" title="Le code doit contenir exactement 3 chiffres." value={appsFormData.code} onChange={e => setAppsFormData({ ...appsFormData, code: e.target.value })} />{formErrors.code && <span className="form-error">{formErrors.code}</span>}</div>
                     <div><label className="form-label">Statut</label><select className="form-control" value={appsFormData.status} onChange={e => setAppsFormData({ ...appsFormData, status: e.target.value })}><option value="ACTIVE">Actif</option><option value="INACTIVE">Inactif</option><option value="MAINTENANCE">Maintenance</option></select></div>
                     <div><label className="form-label">Criticité</label><select className="form-control" value={appsFormData.criticality} onChange={e => setAppsFormData({ ...appsFormData, criticality: e.target.value })}><option value="LOW">Faible</option><option value="MEDIUM">Moyenne</option><option value="HIGH">Haute</option><option value="CRITICAL">Critique</option></select></div>
                     <div><label className="form-label">Hébergement</label><input type="text" className="form-control" value={appsFormData.hosting_environment} onChange={e => setAppsFormData({ ...appsFormData, hosting_environment: e.target.value })} /></div>
                     <div><label className="form-label">Système d'exploitation</label><select className="form-control" value={appsFormData.operating_system_id} onChange={e => setAppsFormData({ ...appsFormData, operating_system_id: e.target.value })}><option value="">-- Sélectionner --</option>{operatingSystems.map(os => <option key={os.id} value={os.id}>{os.name}</option>)}</select></div>
                     <div><label className="form-label">Date de démarrage</label><input type="date" className="form-control" value={appsFormData.start_date} onChange={e => setAppsFormData({ ...appsFormData, start_date: e.target.value })} /></div>
                     <div><label className="form-label">Date de mise en production</label><input type="date" className="form-control" value={appsFormData.production_date} onChange={e => setAppsFormData({ ...appsFormData, production_date: e.target.value })} /></div>
-                    <div><label className="form-label">Logo</label><div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>{appsFormData.logoUrl && !logoFile ? <><img src={appsFormData.logoUrl} alt="" style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover' }} /><button type="button" className="btn btn-ghost btn-sm" onClick={async () => { try { await removeAppLogo(appsFormData.id); setAppsFormData(f => ({ ...f, logoUrl: '' })); showToast('Logo supprimé') } catch { showToast('Erreur', 'error') } }}>Supprimer</button></> : null}{logoFile ? <><img src={URL.createObjectURL(logoFile)} alt="" style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover' }} /><button type="button" className="btn btn-ghost btn-sm" onClick={() => setLogoFile(null)}>Annuler</button></> : null}<label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>{appsFormData.logoUrl ? 'Changer' : 'Choisir'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { if (e.target.files[0]) setLogoFile(e.target.files[0]) }} /></label></div></div>
+                    <div><label className="form-label">Logo <span className="form-required">*</span></label><div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>{appsFormData.logoUrl && !logoFile ? <><img src={appsFormData.logoUrl} alt="" style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover' }} /><button type="button" className="btn btn-ghost btn-sm" onClick={async () => { try { await removeAppLogo(appsFormData.id); setAppsFormData(f => ({ ...f, logoUrl: '' })); showToast('Logo supprimé') } catch { showToast('Erreur', 'error') } }}>Supprimer</button></> : null}{logoFile ? <><img src={URL.createObjectURL(logoFile)} alt="" style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover' }} /><button type="button" className="btn btn-ghost btn-sm" onClick={() => setLogoFile(null)}>Annuler</button></> : null}<label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>{appsFormData.logoUrl ? 'Changer' : 'Choisir'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { if (e.target.files[0]) setLogoFile(e.target.files[0]) }} /></label></div>{formErrors.logo && <span className="form-error">{formErrors.logo}</span>}</div>
                     <div><label className="form-label">Technologies Utilisées</label><textarea className="form-control" rows="3" placeholder="Saisissez les technologies une par ligne (ex: Spring Boot&#10;React&#10;PostgreSQL)" value={appsFormData.technologies} onChange={e => setAppsFormData({ ...appsFormData, technologies: e.target.value })}></textarea></div>
-                    <div><label className="form-label">Dépendances</label><textarea className="form-control" rows="3" placeholder="Décrivez les dépendances, ex:&#10;Authentication Service - API - Utilisé pour la connexion&#10;Base de données PostgreSQL - Stockage - Utilisé par toutes les fonctionnalités" value={appsFormData.dependencies} onChange={e => setAppsFormData({ ...appsFormData, dependencies: e.target.value })}></textarea></div>
+                    <div>
+  <label className="form-label">Dépendances</label>
+  {depEntries.length === 0 && <div style={{ color: 'var(--gray-500)', fontSize: '0.85rem', marginBottom: '8px' }}>Aucune dépendance définie.</div>}
+  {depEntries.map((entry, i) => (
+    <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '8px', padding: '8px', border: '1px solid var(--gray-200)', borderRadius: '6px', background: 'var(--gray-50)' }}>
+      <div style={{ flex: 2, minWidth: 0 }}>
+        <select className="form-control" required style={{ fontSize: '0.82rem' }} value={entry.targetAppId} onChange={e => handleDepChange(i, 'targetAppId', e.target.value)}>
+          <option value="">— Sélectionner —</option>
+          {allApps.filter(a => a.id !== appsFormData.id).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+        </select>
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <input type="text" className="form-control" required placeholder="Type de relation" style={{ fontSize: '0.82rem' }} value={entry.relationshipType} onChange={e => handleDepChange(i, 'relationshipType', e.target.value)} />
+      </div>
+      <div style={{ flex: 2, minWidth: 0 }}>
+        <textarea className="form-control" rows="1" placeholder="Description (optionnelle)" style={{ fontSize: '0.82rem', resize: 'vertical' }} value={entry.description} onChange={e => handleDepChange(i, 'description', e.target.value)} />
+      </div>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeDepEntry(i)} style={{ flexShrink: 0, color: 'var(--red)', padding: '4px 8px' }}>✕</button>
+    </div>
+  ))}
+  <button type="button" className="btn btn-outline btn-sm" onClick={addDepEntry}>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: '4px' }}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+    Ajouter une dépendance
+  </button>
+</div>
                     <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAppsFormView(false)}>Annuler</button>
                       <button type="submit" className="btn btn-primary" disabled={appsFormLoading} style={{ opacity: appsFormLoading ? 0.7 : 1 }}>{appsFormLoading ? <><span className="btn-spinner"></span>Enregistrement...</> : (appsFormData.id ? 'Enregistrer' : 'Créer')}</button>
@@ -1783,11 +1970,7 @@ function DashboardPage() {
                     </div>
                     <div className="detail-section">
                       <div className="detail-section-title">Dépendances</div>
-                      <div style={{ whiteSpace: 'pre-wrap', color: 'var(--gray-700)', fontSize: '0.95rem', lineHeight: 1.7 }}>
-                        {selectedApp.dependencies
-                          ? selectedApp.dependencies.split('\n').map((line, i) => <div key={i}>{line}</div>)
-                          : <span style={{ color: 'var(--gray-500)', fontSize: '0.9rem' }}>Aucune dépendance enregistrée.</span>}
-                      </div>
+                      <DependencyGraph currentApp={selectedApp} apps={allApps} dependencies={allDeps} />
                     </div>
                   </div>
                 </div>
@@ -2113,11 +2296,7 @@ function DashboardPage() {
                       </div>
                       <div className="detail-section">
                         <div className="detail-section-title">Dépendances</div>
-                        <div style={{ whiteSpace: 'pre-wrap', color: 'var(--gray-700)', fontSize: '0.95rem', lineHeight: 1.7 }}>
-                          {selectedOrgApp.dependencies
-                            ? selectedOrgApp.dependencies.split('\n').map((line, i) => <div key={i}>{line}</div>)
-                            : <span style={{ color: 'var(--gray-500)', fontSize: '0.9rem' }}>Aucune dépendance enregistrée.</span>}
-                        </div>
+                        <DependencyGraph currentApp={selectedOrgApp} apps={orgApps} dependencies={allDeps} />
                       </div>
                     </div>
                   </div>
@@ -2130,16 +2309,16 @@ function DashboardPage() {
                     <div className="card" style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
                       <form id="org-app-form" onSubmit={saveOrgApp} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                         <div style={{ gridColumn: '1 / -1' }}>
-                          <label className="form-label">Nom de l'application *</label>
-                          <input type="text" className="form-control" required value={orgFormData.name} onChange={(e) => setOrgFormData({ ...orgFormData, name: e.target.value })} />
+                          <label className="form-label">Nom de l'application <span className="form-required">*</span></label>
+                          <input type="text" className="form-control" required value={orgFormData.name} onChange={(e) => setOrgFormData({ ...orgFormData, name: e.target.value })} />{formErrors.name && <span className="form-error">{formErrors.name}</span>}
                         </div>
                         <div style={{ gridColumn: '1 / -1' }}>
                           <label className="form-label">Description *</label>
                           <textarea className="form-control" required value={orgFormData.description} onChange={(e) => setOrgFormData({ ...orgFormData, description: e.target.value })}></textarea>
                         </div>
                         <div>
-                          <label className="form-label">Code interne *</label>
-                          <input type="text" className="form-control" required placeholder="Ex: HR001" value={orgFormData.code} onChange={(e) => setOrgFormData({ ...orgFormData, code: e.target.value })} />
+                          <label className="form-label">Code interne <span className="form-required">*</span></label>
+                          <input type="text" className="form-control" required maxLength="3" title="Le code doit contenir exactement 3 chiffres." value={orgFormData.code} onChange={(e) => setOrgFormData({ ...orgFormData, code: e.target.value })} />{formErrors.code && <span className="form-error">{formErrors.code}</span>}
                         </div>
                         <div>
                           <label className="form-label">Version</label>
@@ -2186,12 +2365,12 @@ function DashboardPage() {
                           <input type="date" className="form-control" value={orgFormData.production_date} onChange={(e) => setOrgFormData({ ...orgFormData, production_date: e.target.value })} />
                         </div>
                         <div style={{ gridColumn: '1 / -1' }}>
-                          <label className="form-label">Logo</label>
+                          <label className="form-label">Logo <span className="form-required">*</span></label>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                             {orgFormData.logoUrl && !logoFile && <><img src={orgFormData.logoUrl} alt="" style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover' }} /><button type="button" className="btn btn-ghost btn-sm" onClick={async () => { try { await removeAppLogo(orgFormData.id); setOrgFormData(f => ({ ...f, logoUrl: '' })); showToast('Logo supprimé') } catch { showToast('Erreur', 'error') } }}>Supprimer</button></>}
                             {logoFile && <><img src={URL.createObjectURL(logoFile)} alt="" style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover' }} /><button type="button" className="btn btn-ghost btn-sm" onClick={() => setLogoFile(null)}>Annuler</button></>}
                             <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>{orgFormData.logoUrl ? 'Changer' : 'Choisir'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { if (e.target.files[0]) setLogoFile(e.target.files[0]) }} /></label>
-                          </div>
+                          </div>{formErrors.logo && <span className="form-error">{formErrors.logo}</span>}
                         </div>
                         <div style={{ gridColumn: '1 / -1' }}>
                           <label className="form-label">Technologies Utilisées</label>
@@ -2199,7 +2378,28 @@ function DashboardPage() {
                         </div>
                         <div style={{ gridColumn: '1 / -1' }}>
                           <label className="form-label">Dépendances</label>
-                          <textarea className="form-control" rows="3" placeholder="Décrivez les dépendances, ex:&#10;Authentication Service - API - Utilisé pour la connexion&#10;Base de données PostgreSQL - Stockage - Utilisé par toutes les fonctionnalités" value={orgFormData.dependencies} onChange={e => setOrgFormData({ ...orgFormData, dependencies: e.target.value })}></textarea>
+                          {depEntries.length === 0 && <div style={{ color: 'var(--gray-500)', fontSize: '0.85rem', marginBottom: '8px' }}>Aucune dépendance définie.</div>}
+                          {depEntries.map((entry, i) => (
+                            <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '8px', padding: '8px', border: '1px solid var(--gray-200)', borderRadius: '6px', background: 'var(--gray-50)' }}>
+                              <div style={{ flex: 2, minWidth: 0 }}>
+                                <select className="form-control" required style={{ fontSize: '0.82rem' }} value={entry.targetAppId} onChange={e => handleDepChange(i, 'targetAppId', e.target.value)}>
+                                  <option value="">— Sélectionner —</option>
+                                  {orgApps.filter(a => a.id !== orgFormData.id).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                                </select>
+                              </div>
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <input type="text" className="form-control" required placeholder="Type de relation" style={{ fontSize: '0.82rem' }} value={entry.relationshipType} onChange={e => handleDepChange(i, 'relationshipType', e.target.value)} />
+                              </div>
+                              <div style={{ flex: 2, minWidth: 0 }}>
+                                <textarea className="form-control" rows="1" placeholder="Description (optionnelle)" style={{ fontSize: '0.82rem', resize: 'vertical' }} value={entry.description} onChange={e => handleDepChange(i, 'description', e.target.value)} />
+                              </div>
+                              <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeDepEntry(i)} style={{ flexShrink: 0, color: 'var(--red)', padding: '4px 8px' }}>✕</button>
+                            </div>
+                          ))}
+                          <button type="button" className="btn btn-outline btn-sm" onClick={addDepEntry}>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: '4px' }}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                            Ajouter une dépendance
+                          </button>
                         </div>
                         <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '8px' }}>
                           <button type="button" className="btn btn-ghost" onClick={() => setOrgView('list')}>Annuler</button>
@@ -2398,11 +2598,7 @@ function DashboardPage() {
                       </div>
                       <div className="detail-section">
                         <div className="detail-section-title">Dépendances</div>
-                        <div style={{ whiteSpace: 'pre-wrap', color: 'var(--gray-700)', fontSize: '0.95rem', lineHeight: 1.7 }}>
-                          {selectedAdminApp.dependencies
-                            ? selectedAdminApp.dependencies.split('\n').map((line, i) => <div key={i}>{line}</div>)
-                            : <span style={{ color: 'var(--gray-500)', fontSize: '0.9rem' }}>Aucune dépendance enregistrée.</span>}
-                        </div>
+                        <DependencyGraph currentApp={selectedAdminApp} apps={adminApps} dependencies={allDeps} />
                       </div>
                     </div>
                   </div>
@@ -2419,7 +2615,7 @@ function DashboardPage() {
                       <form onSubmit={saveAdminApp} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                         <div style={{ gridColumn: '1 / -1' }}>
                           <label className="form-label">Nom de l'application <span className="form-required">*</span></label>
-                          <input type="text" className="form-control" required value={adminAppFormData.name} onChange={e => setAdminAppFormData({ ...adminAppFormData, name: e.target.value })} />
+                          <input type="text" className="form-control" required value={adminAppFormData.name} onChange={e => setAdminAppFormData({ ...adminAppFormData, name: e.target.value })} />{formErrors.name && <span className="form-error">{formErrors.name}</span>}
                         </div>
                         <div style={{ gridColumn: '1 / -1' }}>
                           <label className="form-label">Description <span className="form-required">*</span></label>
@@ -2427,7 +2623,7 @@ function DashboardPage() {
                         </div>
                         <div>
                           <label className="form-label">Code interne <span className="form-required">*</span></label>
-                          <input type="text" className="form-control" required placeholder="Ex: APP-001" value={adminAppFormData.code} onChange={e => setAdminAppFormData({ ...adminAppFormData, code: e.target.value })} />
+                          <input type="text" className="form-control" required maxLength="3" title="Le code doit contenir exactement 3 chiffres." value={adminAppFormData.code} onChange={e => setAdminAppFormData({ ...adminAppFormData, code: e.target.value })} />{formErrors.code && <span className="form-error">{formErrors.code}</span>}
                         </div>
                         <div>
                           <label className="form-label">Version</label>
@@ -2481,12 +2677,12 @@ function DashboardPage() {
                           </select>
                         </div>
                         <div style={{ gridColumn: '1 / -1' }}>
-                          <label className="form-label">Logo</label>
+                          <label className="form-label">Logo <span className="form-required">*</span></label>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                             {adminAppFormData.logoUrl && !logoFile && <><img src={adminAppFormData.logoUrl} alt="" style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover' }} /><button type="button" className="btn btn-ghost btn-sm" onClick={async () => { try { await removeAppLogo(adminAppFormData.id); setAdminAppFormData(f => ({ ...f, logoUrl: '' })); showToast('Logo supprimé') } catch { showToast('Erreur', 'error') } }}>Supprimer</button></>}
                             {logoFile && <><img src={URL.createObjectURL(logoFile)} alt="" style={{ width: 56, height: 56, borderRadius: 8, objectFit: 'cover' }} /><button type="button" className="btn btn-ghost btn-sm" onClick={() => setLogoFile(null)}>Annuler</button></>}
                             <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>{adminAppFormData.logoUrl ? 'Changer' : 'Choisir'}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { if (e.target.files[0]) setLogoFile(e.target.files[0]) }} /></label>
-                          </div>
+                          </div>{formErrors.logo && <span className="form-error">{formErrors.logo}</span>}
                         </div>
                         <div style={{ gridColumn: '1 / -1' }}>
                           <label className="form-label">Technologies Utilisées</label>
@@ -2494,7 +2690,28 @@ function DashboardPage() {
                         </div>
                         <div style={{ gridColumn: '1 / -1' }}>
                           <label className="form-label">Dépendances</label>
-                          <textarea className="form-control" rows="3" placeholder="Décrivez les dépendances, ex:&#10;Authentication Service - API - Utilisé pour la connexion&#10;Base de données PostgreSQL - Stockage - Utilisé par toutes les fonctionnalités" value={adminAppFormData.dependencies} onChange={e => setAdminAppFormData({ ...adminAppFormData, dependencies: e.target.value })}></textarea>
+                          {depEntries.length === 0 && <div style={{ color: 'var(--gray-500)', fontSize: '0.85rem', marginBottom: '8px' }}>Aucune dépendance définie.</div>}
+                          {depEntries.map((entry, i) => (
+                            <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '8px', padding: '8px', border: '1px solid var(--gray-200)', borderRadius: '6px', background: 'var(--gray-50)' }}>
+                              <div style={{ flex: 2, minWidth: 0 }}>
+                                <select className="form-control" required style={{ fontSize: '0.82rem' }} value={entry.targetAppId} onChange={e => handleDepChange(i, 'targetAppId', e.target.value)}>
+                                  <option value="">— Sélectionner —</option>
+                                  {adminApps.filter(a => a.id !== adminAppFormData.id).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                                </select>
+                              </div>
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <input type="text" className="form-control" required placeholder="Type de relation" style={{ fontSize: '0.82rem' }} value={entry.relationshipType} onChange={e => handleDepChange(i, 'relationshipType', e.target.value)} />
+                              </div>
+                              <div style={{ flex: 2, minWidth: 0 }}>
+                                <textarea className="form-control" rows="1" placeholder="Description (optionnelle)" style={{ fontSize: '0.82rem', resize: 'vertical' }} value={entry.description} onChange={e => handleDepChange(i, 'description', e.target.value)} />
+                              </div>
+                              <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeDepEntry(i)} style={{ flexShrink: 0, color: 'var(--red)', padding: '4px 8px' }}>✕</button>
+                            </div>
+                          ))}
+                          <button type="button" className="btn btn-outline btn-sm" onClick={addDepEntry}>
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: '4px' }}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                            Ajouter une dépendance
+                          </button>
                         </div>
                         <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '8px' }}>
                           <button type="button" className="btn btn-ghost" onClick={() => setAdminAppsView('list')}>Annuler</button>
