@@ -12,6 +12,10 @@ import org.springframework.data.repository.query.Param;
 import com.project.demo.data.entity.Application;
 
 public interface ApplicationRepo extends JpaRepository<Application, Long> {
+    boolean existsByCode(String code);
+
+    boolean existsByCodeAndIdNot(String code, Long id);
+
     @EntityGraph(attributePaths = {"organization", "operatingSystem"})
     List<Application> findByOrganizationId(Long organizationId);
 

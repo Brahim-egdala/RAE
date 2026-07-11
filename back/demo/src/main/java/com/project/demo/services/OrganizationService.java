@@ -8,9 +8,15 @@ import org.springframework.transaction.annotation.Transactional;
 import com.project.demo.auth.UnauthorizedException;
 import com.project.demo.data.entity.Organization;
 import com.project.demo.data.entity.User;
+import com.project.demo.data.repositories.ApplicationRepo;
 import com.project.demo.data.repositories.OrganizationRepository;
+import com.project.demo.data.repositories.UserRepository;
 import com.project.demo.dto.OrganizationRequest;
 import com.project.demo.dto.OrganizationResponse;
+import com.project.demo.exception.BusinessException;
+import com.project.demo.exception.ResourceConflictException;
+import com.project.demo.exception.ResourceNotFoundException;
+import com.project.demo.exception.ResourceInUseException;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +26,8 @@ import lombok.RequiredArgsConstructor;
 public class OrganizationService {
 
 	private final OrganizationRepository organizationRepository;
+	private final ApplicationRepo applicationRepo;
+	private final UserRepository userRepository;
 
 	@Transactional(readOnly = true)
 	public Page<OrganizationResponse> findAll(Pageable pageable) {
@@ -40,7 +48,7 @@ public class OrganizationService {
 			throw new UnauthorizedException("Seul un GLOBAL_ADMIN peut créer des organisations");
 		}
 		if (organizationRepository.existsByName(request.name())) {
-			throw new IllegalArgumentException("Nom d'organisation déjà existant");
+			throw new ResourceConflictException("Nom d'organisation déjà existant");
 		}
 
 		Organization organization = Organization.builder()
@@ -61,7 +69,7 @@ public class OrganizationService {
 			.orElseThrow(() -> new EntityNotFoundException("Organisation introuvable avec l'identifiant : " + id));
 
 		if (organizationRepository.existsByNameAndIdNot(request.name(), id)) {
-			throw new IllegalArgumentException("Nom d'organisation déjà utilisé");
+			throw new ResourceConflictException("Nom d'organisation déjà utilisé");
 		}
 
 		organization.setName(request.name());
@@ -99,6 +107,14 @@ public class OrganizationService {
 		}
 		if (!organizationRepository.existsById(id)) {
 			throw new EntityNotFoundException("Organisation introuvable avec l'identifiant : " + id);
+		}
+		long appCount = applicationRepo.countByOrganizationId(id);
+		if (appCount > 0) {
+			throw new ResourceInUseException("Impossible de supprimer l'organisation : elle contient " + appCount + " application(s). Supprimez ou déplacez les applications d'abord.");
+		}
+		long userCount = userRepository.countByOrganizationId(id);
+		if (userCount > 0) {
+			throw new ResourceInUseException("Impossible de supprimer l'organisation : elle contient " + userCount + " utilisateur(s). Supprimez ou déplacez les utilisateurs d'abord.");
 		}
 		organizationRepository.deleteById(id);
 	}

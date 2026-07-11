@@ -28,11 +28,39 @@ public class GlobalExceptionHandler {
 			.body(Map.of("error", "Ressource introuvable"));
 	}
 
+	@ExceptionHandler(ResourceNotFoundException.class)
+	public ResponseEntity<Map<String, String>> handleResourceNotFound(ResourceNotFoundException ex) {
+		log.warn("Resource not found: {}", ex.getMessage());
+		return ResponseEntity.status(HttpStatus.NOT_FOUND)
+			.body(Map.of("error", ex.getMessage()));
+	}
+
+	@ExceptionHandler(ResourceConflictException.class)
+	public ResponseEntity<Map<String, String>> handleResourceConflict(ResourceConflictException ex) {
+		log.warn("Resource conflict: {}", ex.getMessage());
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+			.body(Map.of("error", ex.getMessage()));
+	}
+
+	@ExceptionHandler(ResourceInUseException.class)
+	public ResponseEntity<Map<String, String>> handleResourceInUse(ResourceInUseException ex) {
+		log.warn("Resource in use: {}", ex.getMessage());
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+			.body(Map.of("error", ex.getMessage()));
+	}
+
+	@ExceptionHandler(BusinessException.class)
+	public ResponseEntity<Map<String, String>> handleBusinessError(BusinessException ex) {
+		log.warn("Business rule violation: {}", ex.getMessage());
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+			.body(Map.of("error", ex.getMessage()));
+	}
+
 	@ExceptionHandler(UnauthorizedException.class)
 	public ResponseEntity<Map<String, String>> handleForbidden(UnauthorizedException ex) {
 		log.warn("Unauthorized access: {}", ex.getMessage());
 		return ResponseEntity.status(HttpStatus.FORBIDDEN)
-			.body(Map.of("error", "Accès non autorisé"));
+			.body(Map.of("error", ex.getMessage()));
 	}
 
 	@ExceptionHandler(ResponseStatusException.class)

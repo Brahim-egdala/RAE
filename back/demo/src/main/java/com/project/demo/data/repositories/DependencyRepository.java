@@ -12,6 +12,7 @@ import com.project.demo.data.entity.Dependency;
 
 @Repository
 public interface DependencyRepository extends JpaRepository<Dependency, Long> {
+    boolean existsBySourceApplicationIdAndTargetApplicationId(Long sourceId, Long targetId);
 
 	@EntityGraph(attributePaths = {"sourceApplication", "targetApplication", "dependencyType"})
 	List<Dependency> findBySourceApplicationId(Long applicationId);

@@ -22,6 +22,7 @@ import com.project.demo.data.repositories.OrganizationRepository;
 import com.project.demo.dto.ApplicationDto;
 import com.project.demo.dto.ApplicationDto.TechnologyInfo;
 import com.project.demo.dto.ApplicationRequest;
+import com.project.demo.exception.ResourceConflictException;
 
 import jakarta.persistence.EntityNotFoundException;
 
@@ -114,6 +115,9 @@ public class ApplicationServices {
 
 	@Transactional
 	public Application create(ApplicationRequest request, User currentUser) {
+		if (applicationRepo.existsByCode(request.code())) {
+			throw new ResourceConflictException("Le code application " + request.code() + " existe déjà.");
+		}
 		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
 			Application application = toEntity(request);
 			application.setId(null);
