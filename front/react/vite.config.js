@@ -9,15 +9,15 @@ export default defineConfig(({ command }) => ({
     assetsDir: 'assets'
   },
   server: {
-    port: 3000,
+    port: 3003,
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:8601',
+        target: 'http://localhost:8600',
         changeOrigin: true
       },
       '/uploads': {
-        target: 'http://localhost:8601',
+        target: 'http://localhost:8600',
         changeOrigin: true
       }
     }

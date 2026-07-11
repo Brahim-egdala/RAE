@@ -8,11 +8,13 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import com.project.demo.data.entity.Application;
 import com.project.demo.data.entity.DependencyType;
 import com.project.demo.data.entity.OperatingSystem;
 import com.project.demo.data.entity.Organization;
 import com.project.demo.data.entity.Technology;
 import com.project.demo.data.entity.User;
+import com.project.demo.data.repositories.ApplicationRepo;
 import com.project.demo.data.repositories.DependencyTypeRepository;
 import com.project.demo.data.repositories.OperatingSystemRepo;
 import com.project.demo.data.repositories.OrganizationRepository;
@@ -34,16 +36,19 @@ public class DataInitializer implements CommandLineRunner {
     private final OperatingSystemRepo operatingSystemRepo;
     private final TechnologyRepo technologyRepo;
     private final DependencyTypeRepository dependencyTypeRepository;
+    private final ApplicationRepo applicationRepo;
 
     public DataInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder,
             OrganizationRepository organizationRepository, OperatingSystemRepo operatingSystemRepo,
-            TechnologyRepo technologyRepo, DependencyTypeRepository dependencyTypeRepository) {
+            TechnologyRepo technologyRepo, DependencyTypeRepository dependencyTypeRepository,
+            ApplicationRepo applicationRepo) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.organizationRepository = organizationRepository;
         this.operatingSystemRepo = operatingSystemRepo;
         this.technologyRepo = technologyRepo;
         this.dependencyTypeRepository = dependencyTypeRepository;
+        this.applicationRepo = applicationRepo;
     }
 
     @Override
@@ -84,6 +89,7 @@ public class DataInitializer implements CommandLineRunner {
         seedTechnologies();
         seedDependencyTypes();
         seedOrganizationAndUsers();
+        seedApplications();
     }
 
     private void seedOperatingSystems() {
@@ -173,5 +179,71 @@ public class DataInitializer implements CommandLineRunner {
 
             log.info("Test users created for org: {}", org.getName());
         }
+    }
+
+    private void seedApplications() {
+        if (applicationRepo.count() > 0) return;
+
+        Organization org = organizationRepository.findAll().get(0);
+        List<OperatingSystem> oss = operatingSystemRepo.findAll();
+        OperatingSystem defaultOs = oss.isEmpty() ? null : oss.get(0);
+
+        List<Application> apps = List.of(
+            Application.builder()
+                .name("Système de Gestion des Ressources Humaines")
+                .description("Application de gestion des employés, paie et congés")
+                .code("SGRH-001")
+                .status("PRODUCTION")
+                .criticality("HAUTE")
+                .hostingEnvironment("On-Premise")
+                .organization(org)
+                .operatingSystem(defaultOs)
+                .productionDate(java.time.LocalDate.of(2023, 6, 15))
+                .build(),
+            Application.builder()
+                .name("Portail Citoyen")
+                .description("Portail web pour les services administratifs en ligne")
+                .code("PC-002")
+                .status("PRODUCTION")
+                .criticality("HAUTE")
+                .hostingEnvironment("Cloud")
+                .organization(org)
+                .operatingSystem(defaultOs)
+                .startDate(java.time.LocalDate.of(2024, 1, 10))
+                .build(),
+            Application.builder()
+                .name("Application de Gestion Financière")
+                .description("Gestion budgétaire et comptable de l'organisation")
+                .code("GFC-003")
+                .status("PRODUCTION")
+                .criticality("HAUTE")
+                .hostingEnvironment("On-Premise")
+                .organization(org)
+                .operatingSystem(defaultOs)
+                .build(),
+            Application.builder()
+                .name("Système de Messagerie Interne")
+                .description("Plateforme de communication interne entre services")
+                .code("SMI-004")
+                .status("DEVELOPPEMENT")
+                .criticality("MOYENNE")
+                .hostingEnvironment("Cloud")
+                .organization(org)
+                .startDate(java.time.LocalDate.of(2025, 9, 1))
+                .build(),
+            Application.builder()
+                .name("Registre des Applications et Services")
+                .description("Référentiel central des applications de l'état")
+                .code("RAE-000")
+                .status("PRODUCTION")
+                .criticality("HAUTE")
+                .hostingEnvironment("Cloud")
+                .organization(org)
+                .operatingSystem(defaultOs)
+                .productionDate(java.time.LocalDate.of(2024, 3, 20))
+                .build()
+        );
+        applicationRepo.saveAll(apps);
+        log.info("Seeded {} applications", apps.size());
     }
 }

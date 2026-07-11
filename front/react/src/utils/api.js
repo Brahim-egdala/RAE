@@ -23,7 +23,7 @@ export async function apiFetch(url, options = {}) {
     headers['X-Auth-Token'] = token
   }
   const res = await fetch(url, { ...options, headers })
-  if (res.status === 403) {
+  if (res.status === 401 || res.status === 403) {
     clearAuthToken()
     localStorage.removeItem('authUser')
     window.location.href = '/react/login'

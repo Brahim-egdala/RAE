@@ -1389,8 +1389,7 @@ select.form-control {
 .public-content {
   flex: 1;
   padding: 40px 24px;
-  max-width: 800px;
-  margin: 0 auto;
+  max-width: none;
   width: 100%;
 }
 
