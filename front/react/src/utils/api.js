@@ -172,6 +172,9 @@ export function buildApplicationPayload(formData, orgId) {
     startDate: formData.start_date || null,
     productionDate: formData.production_date || null
   }
+  if (formData.logoUrl) {
+	payload.logoUrl = formData.logoUrl
+  }
   if (formData.operating_system_id || formData.operatingSystemId) {
 	payload.operatingSystemId = parseInt(formData.operating_system_id || formData.operatingSystemId, 10)
   }

@@ -9,7 +9,7 @@ export default defineConfig(({ command }) => ({
     assetsDir: 'assets'
   },
   server: {
-    port: 3003,
+    port: 3000,
     strictPort: true,
     proxy: {
       '/api': {

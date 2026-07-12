@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.project.demo.auth.AuthSession;
+import com.project.demo.auth.UnauthorizedException;
+import com.project.demo.data.entity.User;
 import com.project.demo.dto.OrganizationListResponse;
 import com.project.demo.dto.OrganizationRequest;
 import com.project.demo.dto.OrganizationResponse;
@@ -39,23 +41,46 @@ public class OrganizationController {
 
 	@GetMapping
 	public ResponseEntity<OrganizationListResponse> findAll(
+			@RequestHeader("X-Auth-Token") String token,
 			@RequestParam(required = false) Integer page,
 			@RequestParam(required = false) Integer size,
 			@RequestParam(required = false) String sort) {
-		if (page != null && size != null) {
-			Page<OrganizationResponse> result = organizationService.findAll(createPageRequest(page, size, sort));
-			return ResponseEntity.ok(new OrganizationListResponse(true, result.getContent(), page, size, result.getTotalElements(), result.getTotalPages()));
+		User currentUser = authSession.getUser(token);
+		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+			if (page != null && size != null) {
+				Page<OrganizationResponse> result = organizationService.findAll(createPageRequest(page, size, sort));
+				return ResponseEntity.ok(new OrganizationListResponse(true, result.getContent(), page, size, result.getTotalElements(), result.getTotalPages()));
+			}
+			Page<OrganizationResponse> result = organizationService.findAll(PageRequest.of(0, 1000));
+			return ResponseEntity.ok(new OrganizationListResponse(true, result.getContent()));
 		}
-		Page<OrganizationResponse> result = organizationService.findAll(PageRequest.of(0, 1000));
-		return ResponseEntity.ok(new OrganizationListResponse(true, result.getContent()));
+		Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
+		if (orgId == null) {
+			return ResponseEntity.ok(new OrganizationListResponse(true, java.util.List.of()));
+		}
+		OrganizationResponse userOrg = organizationService.findById(orgId);
+		return ResponseEntity.ok(new OrganizationListResponse(true, java.util.List.of(userOrg)));
 	}
 
 	@GetMapping("/search")
 	public ResponseEntity<OrganizationListResponse> search(
 			@RequestParam String q,
+			@RequestHeader("X-Auth-Token") String token,
 			@RequestParam(required = false) Integer page,
 			@RequestParam(required = false) Integer size,
 			@RequestParam(required = false) String sort) {
+		User currentUser = authSession.getUser(token);
+		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+			Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
+			if (orgId == null) {
+				return ResponseEntity.ok(new OrganizationListResponse(true, java.util.List.of()));
+			}
+			OrganizationResponse userOrg = organizationService.findById(orgId);
+			if (userOrg.name().toLowerCase().contains(q.toLowerCase())) {
+				return ResponseEntity.ok(new OrganizationListResponse(true, java.util.List.of(userOrg)));
+			}
+			return ResponseEntity.ok(new OrganizationListResponse(true, java.util.List.of()));
+		}
 		if (page != null && size != null) {
 			Page<OrganizationResponse> result = organizationService.search(q, createPageRequest(page, size, sort));
 			return ResponseEntity.ok(new OrganizationListResponse(true, result.getContent(), page, size, result.getTotalElements(), result.getTotalPages()));

@@ -107,7 +107,6 @@ public class DependencyService {
 	@Transactional
 	public DependencyResponse create(DependencyRequest request, User currentUser) {
 		checkAppAccess(request.sourceApplicationId(), currentUser);
-		checkAppAccess(request.targetApplicationId(), currentUser);
 
 		DependencyType dependencyType = null;
 		if (request.dependencyTypeId() != null) {
@@ -137,7 +136,6 @@ public class DependencyService {
 			.orElseThrow(() -> new EntityNotFoundException("Dépendance non trouvée avec l'identifiant: " + id));
 		checkDependencyAccess(dependency, currentUser);
 		checkAppAccess(request.sourceApplicationId(), currentUser);
-		checkAppAccess(request.targetApplicationId(), currentUser);
 
 		DependencyType dependencyType = dependency.getDependencyType();
 		if (request.dependencyTypeId() != null) {

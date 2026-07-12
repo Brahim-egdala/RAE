@@ -53,6 +53,12 @@ public class ApplicationController {
         return new ApplicationListResponse(true, result.getContent(), page, size, result.getTotalElements(), result.getTotalPages());
     }
 
+    @GetMapping("/all")
+    public ApplicationListResponse getAllApplications(
+            @RequestHeader("X-Auth-Token") String token) {
+        return new ApplicationListResponse(true, applicationServices.getAllApplications());
+    }
+
     @GetMapping("/{id}")
     public ApplicationSingleResponse getById(@PathVariable Long id, @RequestHeader("X-Auth-Token") String token) {
         return new ApplicationSingleResponse(true, applicationServices.getById(id, authSession.getUser(token)));

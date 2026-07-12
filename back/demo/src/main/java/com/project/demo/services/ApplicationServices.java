@@ -74,6 +74,13 @@ public class ApplicationServices {
 	}
 
 	@Transactional(readOnly = true)
+	public List<ApplicationDto> getAllApplications() {
+		return applicationRepo.findAll().stream()
+			.map(this::toDto)
+			.toList();
+	}
+
+	@Transactional(readOnly = true)
 	public ApplicationDto getById(Long id, User currentUser) {
 		ApplicationDto appDto = applicationRepo.findById(id)
 			.map(this::toDto)
@@ -219,6 +226,7 @@ public class ApplicationServices {
 			if (userOrgId == null || !userOrgId.equals(appOrgId)) {
 				throw new UnauthorizedException("Vous ne pouvez supprimer que les applications de votre organisation");
 			}
+			cleanupDependencies(id);
 			applicationRepo.delete(application);
 			fileStorageService.deleteLogo(logoUrl);
 			return;

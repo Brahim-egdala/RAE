@@ -19,7 +19,7 @@ function AppLogo({ src, alt, size = 34, style }) {
   const [loadError, setLoadError] = useState(false)
   if (!src || loadError) {
     return (
-      <div style={{ width: size, height: size, borderRadius: '6px', background: 'var(--green-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, ...style }}>
+      <div style={{ width: size, height: size, borderRadius: '50%', background: 'var(--green-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, ...style }}>
         <svg width={size * 0.5} height={size * 0.5} viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d={monitorIcon} />
         </svg>
@@ -31,7 +31,7 @@ function AppLogo({ src, alt, size = 34, style }) {
       src={src}
       alt={alt || ''}
       loading="lazy"
-      style={{ width: size, height: size, borderRadius: '6px', objectFit: 'cover', border: '1px solid var(--gray-200)', flexShrink: 0, ...style }}
+      style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--gray-200)', flexShrink: 0, ...style }}
       onError={() => setLoadError(true)}
     />
   )
@@ -182,10 +182,15 @@ function DependencyGraph({ currentApp, apps, dependencies }) {
     <div style={{ fontStyle: 'italic', color: 'var(--gray-500)', fontSize: '0.9rem', textAlign: 'center', padding: '32px 0' }}>Aucune relation de dépendance.</div>
   )
 
-  const relatedData = edges.map(edge => ({
-    edge,
-    relatedApp: apps.find(a => a.id === (edge.sourceApplicationId === currentApp.id ? edge.targetApplicationId : edge.sourceApplicationId))
-  })).filter(d => d.relatedApp)
+  const relatedData = edges.map(edge => {
+    const relatedAppId = edge.sourceApplicationId === currentApp.id ? edge.targetApplicationId : edge.sourceApplicationId
+    const relatedApp = apps.find(a => a.id === relatedAppId) || {
+      id: relatedAppId,
+      name: edge.sourceApplicationId === currentApp.id ? edge.targetApplicationName : edge.sourceApplicationName,
+      logoUrl: null
+    }
+    return { edge, relatedApp }
+  })
 
   if (relatedData.length === 0) return null
 
@@ -283,6 +288,7 @@ function DashboardPage() {
 
   /* ── Org Apps (for ORGANIZATION_ADMIN) ── */
   const [orgApps, setOrgApps] = useState([])
+  const [allDepApps, setAllDepApps] = useState([])
   const [orgView, setOrgView] = useState('list')
   const [selectedOrgApp, setSelectedOrgApp] = useState(null)
   const [orgFormData, setOrgFormData] = useState({ id: '', name: '', description: '', code: '', version: '', status: 'ACTIVE', criticality: 'MEDIUM', hosting_environment: 'Cloud', operating_system_id: '', logoUrl: '', technologies: '', dependencies: '', start_date: '', production_date: '' })
@@ -404,7 +410,15 @@ function DashboardPage() {
       return next
     })
   }
-  const addDepEntry = () => setDepEntries(prev => [...prev, { targetAppId: '', relationshipType: '', description: '' }])
+  const addDepEntry = () => {
+    if (allDepApps.length === 0) {
+      apiFetch('/api/applications/all').then(r => r.json()).then(d => {
+        const t = transformApplicationList(d)
+        setAllDepApps(t.applications || (Array.isArray(d) ? d : []))
+      }).catch(() => {})
+    }
+    setDepEntries(prev => [...prev, { targetAppId: '', relationshipType: '', description: '' }])
+  }
   const removeDepEntry = (index) => setDepEntries(prev => prev.filter((_, i) => i !== index))
   const resetDepEntries = (existingDeps) => {
     if (existingDeps && existingDeps.length > 0) {
@@ -791,6 +805,10 @@ function DashboardPage() {
   }
 
   const showOrgAppForm = (appId) => {
+    apiFetch('/api/applications/all').then(r => r.json()).then(d => {
+      const t = transformApplicationList(d)
+      setAllDepApps(t.applications || (Array.isArray(d) ? d : []))
+    }).catch(() => {})
     if (appId) {
       const app = orgApps.find(a => a.id === appId)
       if (app) {
@@ -2384,7 +2402,7 @@ function DashboardPage() {
                               <div style={{ flex: 2, minWidth: 0 }}>
                                 <select className="form-control" required style={{ fontSize: '0.82rem' }} value={entry.targetAppId} onChange={e => handleDepChange(i, 'targetAppId', e.target.value)}>
                                   <option value="">— Sélectionner —</option>
-                                  {orgApps.filter(a => a.id !== orgFormData.id).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                                  {allDepApps.filter(a => a.id !== orgFormData.id).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                                 </select>
                               </div>
                               <div style={{ flex: 1, minWidth: 0 }}>
@@ -2740,7 +2758,7 @@ function DashboardPage() {
                     <button className="btn btn-primary" onClick={() => {
                       // load orgs if needed
                       if (allOrgsAdmin.length === 0) {
-                        apiFetch('/api/organizations').then(r => r.json()).then(orgs => { if (Array.isArray(orgs)) setAllOrgsAdmin(orgs) }).catch(() => { })
+                        apiFetch('/api/organizations').then(r => r.json()).then(res => { const orgs = Array.isArray(res) ? res : (res && Array.isArray(res.organizations) ? res.organizations : []); if (orgs.length) setAllOrgsAdmin(orgs) }).catch(() => { })
                       }
                       setOrgAdminFormData({ fullName: '', email: '', password: '', organizationId: '' })
                       setOrgAdminModalOpen(true)
