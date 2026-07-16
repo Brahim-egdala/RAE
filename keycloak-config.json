@@ -1,0 +1,37 @@
+﻿{
+    "issuer":  "http://localhost:8080/realms/rae",
+    "clientId":  "rae-frontend",
+    "roles":  [
+                  "GLOBAL_ADMIN",
+                  "ORGANIZATION_ADMIN",
+                  "USER"
+              ],
+    "users":  [
+                  {
+                      "username":  "globaladmin@test.com",
+                      "password":  "123456",
+                      "role":  "GLOBAL_ADMIN"
+                  },
+                  {
+                      "username":  "adminorg@test.com",
+                      "password":  "Password123!",
+                      "role":  "ORGANIZATION_ADMIN"
+                  },
+                  {
+                      "username":  "user@test.com",
+                      "password":  "Password123!",
+                      "role":  "USER"
+                  }
+              ],
+    "clientType":  "public",
+    "tokenEndpoint":  "http://localhost:8080/realms/rae/protocol/openid-connect/token",
+    "jwksUrl":  "http://localhost:8080/realms/rae/protocol/openid-connect/certs",
+    "userInfoEndpoint":  "http://localhost:8080/realms/rae/protocol/openid-connect/userinfo",
+    "authServerUrl":  "http://localhost:8080",
+    "redirectUris":  [
+                         "http://localhost:3000/*",
+                         "http://localhost:5173/*",
+                         "http://localhost:3003/*"
+                     ],
+    "realm":  "rae"
+}

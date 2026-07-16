@@ -1,14 +1,17 @@
 package com.project.demo.services;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.project.demo.auth.UnauthorizedException;
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.Organization;
 import com.project.demo.data.entity.User;
 import com.project.demo.data.repositories.OrganizationRepository;
@@ -23,17 +26,17 @@ public class UserService {
 
 	private final UserRepository userRepository;
 	private final OrganizationRepository organizationRepository;
-	private final PasswordEncoder passwordEncoder;
+	private final KeycloakAdminService keycloakAdminService;
 
-	public UserService(UserRepository userRepository, OrganizationRepository organizationRepository, PasswordEncoder passwordEncoder) {
+	public UserService(UserRepository userRepository, OrganizationRepository organizationRepository, KeycloakAdminService keycloakAdminService) {
 		this.userRepository = userRepository;
 		this.organizationRepository = organizationRepository;
-		this.passwordEncoder = passwordEncoder;
+		this.keycloakAdminService = keycloakAdminService;
 	}
 
 	@Transactional(readOnly = true)
 	public Page<UserResponse> findAll(User currentUser, Pageable pageable) {
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return userRepository.findAll(pageable).map(this::toResponse);
 		}
 		Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
@@ -48,7 +51,7 @@ public class UserService {
 		User target = userRepository.findById(id)
 			.orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable avec l'identifiant : " + id));
 
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return toResponse(target);
 		}
 
@@ -62,32 +65,31 @@ public class UserService {
 
 	@Transactional
 	public UserResponse create(UserRequest request, User currentUser) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN") && !UserContext.hasRole("ORGANIZATION_ADMIN")) {
+			throw new UnauthorizedException("Seul un GLOBAL_ADMIN ou ORGANIZATION_ADMIN peut créer des utilisateurs");
+		}
+
+		if (request.role() == null || request.role().isBlank()) {
+			throw new IllegalArgumentException("Le rôle est obligatoire");
+		}
+		if (!List.of("GLOBAL_ADMIN", "ORGANIZATION_ADMIN", "USER").contains(request.role())) {
+			throw new IllegalArgumentException("Rôle invalide: " + request.role());
+		}
+
 		if (userRepository.existsByEmail(request.email())) {
 			throw new IllegalArgumentException("Email déjà utilisé");
 		}
 
-		String targetRole = request.role();
-
-		if ("GLOBAL_ADMIN".equals(targetRole) && !"GLOBAL_ADMIN".equals(currentUser.getRole())) {
-			throw new UnauthorizedException("Seul un GLOBAL_ADMIN peut créer un autre GLOBAL_ADMIN");
-		}
-
-		if ("ORGANIZATION_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("ORGANIZATION_ADMIN")) {
+			if (!"USER".equals(request.role())) {
+				throw new UnauthorizedException("Vous ne pouvez créer que des utilisateurs avec le rôle USER");
+			}
 			Long currentOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			if (currentOrgId == null) {
 				throw new UnauthorizedException("Vous n'êtes rattaché à aucune organisation");
 			}
 			if (request.organizationId() == null || !currentOrgId.equals(request.organizationId())) {
 				throw new UnauthorizedException("Vous ne pouvez créer des utilisateurs que dans votre organisation");
-			}
-			if ("GLOBAL_ADMIN".equals(targetRole)) {
-				throw new UnauthorizedException("Vous ne pouvez pas créer un GLOBAL_ADMIN");
-			}
-		}
-
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole()) && request.organizationId() != null) {
-			if (!"ORGANIZATION_ADMIN".equals(targetRole) && !"USER".equals(targetRole)) {
-				throw new IllegalArgumentException("Un GLOBAL_ADMIN ne peut créer que des ORGANIZATION_ADMIN ou USER");
 			}
 		}
 
@@ -97,21 +99,32 @@ public class UserService {
 				.orElseThrow(() -> new EntityNotFoundException("Organisation introuvable avec l'identifiant : " + request.organizationId()));
 		}
 
-		if ("USER".equals(targetRole) && organization == null) {
-			throw new IllegalArgumentException("Un utilisateur avec le rôle USER doit être rattaché à une organisation");
+		String keycloakId;
+		try {
+			keycloakId = keycloakAdminService.createUser(request.email(), request.password(), request.fullName());
+			keycloakAdminService.assignRole(keycloakId, request.role());
+		} catch (RuntimeException e) {
+			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+				"Erreur lors de la création du compte d'authentification: " + e.getMessage());
 		}
 
 		User user = User.builder()
 			.fullName(request.fullName())
 			.email(request.email())
-			.password(passwordEncoder.encode(request.password()))
-			.role(targetRole)
-			.permission("USER".equals(targetRole) ? (request.permission() != null ? request.permission() : "READ_ONLY") : null)
+			.password(UUID.randomUUID().toString())
+			.keycloakId(keycloakId)
+			.permission(request.permission())
+			.role(request.role())
 			.organization(organization)
 			.active(true)
 			.build();
 
-		return toResponse(userRepository.save(user));
+		try {
+			return toResponse(userRepository.save(user));
+		} catch (Exception e) {
+			try { keycloakAdminService.deleteUser(keycloakId); } catch (Exception ignored) {}
+			throw e;
+		}
 	}
 
 	@Transactional
@@ -119,20 +132,40 @@ public class UserService {
 		User target = userRepository.findById(id)
 			.orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable avec l'identifiant : " + id));
 
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return performUpdate(target, request);
 		}
 
-		if ("ORGANIZATION_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("ORGANIZATION_ADMIN")) {
 			Long currentOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			Long targetOrgId = target.getOrganization() != null ? target.getOrganization().getId() : null;
 			if (currentOrgId == null || !currentOrgId.equals(targetOrgId)) {
 				throw new UnauthorizedException("Vous ne pouvez modifier que les utilisateurs de votre organisation");
 			}
-			if ("GLOBAL_ADMIN".equals(request.role())) {
-				throw new UnauthorizedException("Vous ne pouvez pas attribuer le rôle GLOBAL_ADMIN");
-			}
 			return performUpdate(target, request);
+		}
+
+		throw new UnauthorizedException("Accès refusé");
+	}
+
+	@Transactional
+	public UserResponse updatePermission(Long id, String permission, User currentUser) {
+		User target = userRepository.findById(id)
+			.orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable avec l'identifiant : " + id));
+
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
+			target.setPermission(permission);
+			return toResponse(userRepository.save(target));
+		}
+
+		if (UserContext.hasRole("ORGANIZATION_ADMIN")) {
+			Long currentOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
+			Long targetOrgId = target.getOrganization() != null ? target.getOrganization().getId() : null;
+			if (currentOrgId == null || !currentOrgId.equals(targetOrgId)) {
+				throw new UnauthorizedException("Vous ne pouvez modifier que les utilisateurs de votre organisation");
+			}
+			target.setPermission(permission);
+			return toResponse(userRepository.save(target));
 		}
 
 		throw new UnauthorizedException("Accès refusé");
@@ -143,20 +176,17 @@ public class UserService {
 		User target = userRepository.findById(id)
 			.orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable avec l'identifiant : " + id));
 
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			target.setActive(true);
 			userRepository.save(target);
 			return;
 		}
 
-		if ("ORGANIZATION_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("ORGANIZATION_ADMIN")) {
 			Long currentOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			Long targetOrgId = target.getOrganization() != null ? target.getOrganization().getId() : null;
 			if (currentOrgId == null || !currentOrgId.equals(targetOrgId)) {
 				throw new UnauthorizedException("Vous ne pouvez activer que les utilisateurs de votre organisation");
-			}
-			if ("GLOBAL_ADMIN".equals(target.getRole())) {
-				throw new UnauthorizedException("Vous ne pouvez pas activer un GLOBAL_ADMIN");
 			}
 			target.setActive(true);
 			userRepository.save(target);
@@ -171,7 +201,7 @@ public class UserService {
 		User target = userRepository.findById(id)
 			.orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable avec l'identifiant : " + id));
 
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			if (id.equals(currentUser.getId())) {
 				throw new IllegalArgumentException("Vous ne pouvez pas désactiver votre propre compte");
 			}
@@ -180,14 +210,11 @@ public class UserService {
 			return;
 		}
 
-		if ("ORGANIZATION_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("ORGANIZATION_ADMIN")) {
 			Long currentOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			Long targetOrgId = target.getOrganization() != null ? target.getOrganization().getId() : null;
 			if (currentOrgId == null || !currentOrgId.equals(targetOrgId)) {
 				throw new UnauthorizedException("Vous ne pouvez désactiver que les utilisateurs de votre organisation");
-			}
-			if ("GLOBAL_ADMIN".equals(target.getRole())) {
-				throw new UnauthorizedException("Vous ne pouvez pas désactiver un GLOBAL_ADMIN");
 			}
 			target.setActive(false);
 			userRepository.save(target);
@@ -202,24 +229,29 @@ public class UserService {
 		User target = userRepository.findById(id)
 			.orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable avec l'identifiant : " + id));
 
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		String keycloakId = target.getKeycloakId();
+
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			if (id.equals(currentUser.getId())) {
 				throw new IllegalArgumentException("Vous ne pouvez pas supprimer votre propre compte");
 			}
 			userRepository.deleteById(id);
+			if (keycloakId != null) {
+				try { keycloakAdminService.deleteUser(keycloakId); } catch (Exception ignored) {}
+			}
 			return;
 		}
 
-		if ("ORGANIZATION_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("ORGANIZATION_ADMIN")) {
 			Long currentOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			Long targetOrgId = target.getOrganization() != null ? target.getOrganization().getId() : null;
 			if (currentOrgId == null || !currentOrgId.equals(targetOrgId)) {
 				throw new UnauthorizedException("Vous ne pouvez supprimer que les utilisateurs de votre organisation");
 			}
-			if ("GLOBAL_ADMIN".equals(target.getRole())) {
-				throw new UnauthorizedException("Vous ne pouvez pas supprimer un GLOBAL_ADMIN");
-			}
 			userRepository.deleteById(id);
+			if (keycloakId != null) {
+				try { keycloakAdminService.deleteUser(keycloakId); } catch (Exception ignored) {}
+			}
 			return;
 		}
 
@@ -228,7 +260,7 @@ public class UserService {
 
 	@Transactional(readOnly = true)
 	public Page<UserResponse> search(String q, User currentUser, Pageable pageable) {
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return userRepository.findByFullNameContainingIgnoreCaseOrEmailContainingIgnoreCase(q, q, pageable)
 				.map(this::toResponse);
 		}
@@ -256,12 +288,11 @@ public class UserService {
 
 		user.setFullName(request.fullName());
 		user.setEmail(request.email());
-		if (request.password() != null && !request.password().isBlank()) {
-			user.setPassword(passwordEncoder.encode(request.password()));
-		}
-		user.setRole(request.role());
-		user.setPermission("USER".equals(request.role()) ? (request.permission() != null ? request.permission() : user.getPermission()) : null);
+		user.setPermission(request.permission());
 		user.setOrganization(organization);
+		if (request.role() != null && !request.role().isBlank()) {
+			user.setRole(request.role());
+		}
 
 		return toResponse(userRepository.save(user));
 	}

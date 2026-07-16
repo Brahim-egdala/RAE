@@ -1,3 +1,5 @@
+import { getAccessToken } from './auth.js'
+
 export const AUTH_TOKEN_KEY = 'authToken'
 
 export function getAuthToken() {
@@ -17,10 +19,10 @@ export function clearAuthToken() {
 }
 
 export async function apiFetch(url, options = {}) {
-  const token = getAuthToken()
+  const token = await getAccessToken().catch(() => null) || getAuthToken()
   const headers = { ...options.headers }
   if (token) {
-    headers['X-Auth-Token'] = token
+    headers['Authorization'] = 'Bearer ' + token
   }
   const res = await fetch(url, { ...options, headers })
   if (res.status === 401 || res.status === 403) {

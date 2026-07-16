@@ -10,11 +10,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.project.demo.auth.AuthSession;
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.ApplicationTechnology;
 import com.project.demo.services.ApplicationTechnologyServices;
 
@@ -23,57 +22,49 @@ import com.project.demo.services.ApplicationTechnologyServices;
 public class ApplicationTechnologyController {
 
 	private final ApplicationTechnologyServices applicationTechnologyServices;
-	private final AuthSession authSession;
 
-	public ApplicationTechnologyController(ApplicationTechnologyServices applicationTechnologyServices, AuthSession authSession) {
+	public ApplicationTechnologyController(ApplicationTechnologyServices applicationTechnologyServices) {
 		this.applicationTechnologyServices = applicationTechnologyServices;
-		this.authSession = authSession;
 	}
 
 	@GetMapping
-	public List<ApplicationTechnology> getAll(@RequestHeader("X-Auth-Token") String token) {
-		return applicationTechnologyServices.getAll(authSession.getUser(token));
+	public List<ApplicationTechnology> getAll() {
+		return applicationTechnologyServices.getAll(UserContext.currentUser());
 	}
 
 	@GetMapping("/{applicationId}/{technologyId}")
 	public ApplicationTechnology getById(@PathVariable Long applicationId,
-			@PathVariable Long technologyId,
-			@RequestHeader("X-Auth-Token") String token) {
-		return applicationTechnologyServices.getById(applicationId, technologyId, authSession.getUser(token));
+			@PathVariable Long technologyId) {
+		return applicationTechnologyServices.getById(applicationId, technologyId, UserContext.currentUser());
 	}
 
 	@GetMapping("/application/{applicationId}")
-	public List<ApplicationTechnology> getByApplicationId(@PathVariable Long applicationId,
-			@RequestHeader("X-Auth-Token") String token) {
-		return applicationTechnologyServices.getByApplicationId(applicationId, authSession.getUser(token));
+	public List<ApplicationTechnology> getByApplicationId(@PathVariable Long applicationId) {
+		return applicationTechnologyServices.getByApplicationId(applicationId, UserContext.currentUser());
 	}
 
 	@GetMapping("/technology/{technologyId}")
-	public List<ApplicationTechnology> getByTechnologyId(@PathVariable Long technologyId,
-			@RequestHeader("X-Auth-Token") String token) {
-		return applicationTechnologyServices.getByTechnologyId(technologyId, authSession.getUser(token));
+	public List<ApplicationTechnology> getByTechnologyId(@PathVariable Long technologyId) {
+		return applicationTechnologyServices.getByTechnologyId(technologyId, UserContext.currentUser());
 	}
 
 	@PostMapping
-	public ResponseEntity<ApplicationTechnology> create(@RequestBody ApplicationTechnology applicationTechnology,
-			@RequestHeader("X-Auth-Token") String token) {
-		ApplicationTechnology created = applicationTechnologyServices.create(applicationTechnology, authSession.getUser(token));
+	public ResponseEntity<ApplicationTechnology> create(@RequestBody ApplicationTechnology applicationTechnology) {
+		ApplicationTechnology created = applicationTechnologyServices.create(applicationTechnology, UserContext.currentUser());
 		return ResponseEntity.status(HttpStatus.CREATED).body(created);
 	}
 
 	@PutMapping("/{applicationId}/{technologyId}")
 	public ApplicationTechnology update(@PathVariable Long applicationId,
 			@PathVariable Long technologyId,
-			@RequestBody ApplicationTechnology applicationTechnology,
-			@RequestHeader("X-Auth-Token") String token) {
-		return applicationTechnologyServices.update(applicationId, technologyId, applicationTechnology, authSession.getUser(token));
+			@RequestBody ApplicationTechnology applicationTechnology) {
+		return applicationTechnologyServices.update(applicationId, technologyId, applicationTechnology, UserContext.currentUser());
 	}
 
 	@DeleteMapping("/{applicationId}/{technologyId}")
 	public ResponseEntity<Void> delete(@PathVariable Long applicationId,
-			@PathVariable Long technologyId,
-			@RequestHeader("X-Auth-Token") String token) {
-		applicationTechnologyServices.delete(applicationId, technologyId, authSession.getUser(token));
+			@PathVariable Long technologyId) {
+		applicationTechnologyServices.delete(applicationId, technologyId, UserContext.currentUser());
 		return ResponseEntity.noContent().build();
 	}
 }

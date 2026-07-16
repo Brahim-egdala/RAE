@@ -41,8 +41,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 	long countByActive(boolean active);
 
-	List<User> findByRole(String role);
-
 	@Query("SELECT o.id FROM User u JOIN u.organization o WHERE u.id = :id")
 	Optional<Long> findOrganizationIdById(@Param("id") Long id);
 }

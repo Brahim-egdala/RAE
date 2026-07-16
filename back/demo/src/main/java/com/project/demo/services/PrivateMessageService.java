@@ -48,14 +48,9 @@ public class PrivateMessageService {
         PrivateMessageResponse response = toResponse(repository.save(msg), sender, recipient);
 
         try {
-            Long orgId;
-            if ("GLOBAL_ADMIN".equals(recipient.getRole())) {
-                orgId = 0L;
-            } else {
-                orgId = userRepository.findOrganizationIdById(recipient.getId()).orElse(null);
-            }
-            log.info("PM_DEBUG: senderId={}, recipientId={}, recipientRole={}, resolvedOrgId={}",
-                sender.getId(), recipient.getId(), recipient.getRole(), orgId);
+            Long orgId = userRepository.findOrganizationIdById(recipient.getId()).orElse(0L);
+            log.info("PM_DEBUG: senderId={}, recipientId={}, resolvedOrgId={}",
+                sender.getId(), recipient.getId(), orgId);
             if (orgId != null) {
                 log.info("PM_DEBUG: calling createNotification with 4th arg recipientId={}", recipient.getId());
                 notificationService.createNotification(orgId, "Nouveau message privé de " + sender.getFullName() + " : " + request.subject(), sender.getEmail(), recipient.getId());

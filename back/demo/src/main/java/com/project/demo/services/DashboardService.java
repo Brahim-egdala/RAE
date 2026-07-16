@@ -7,6 +7,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.User;
 import com.project.demo.data.repositories.ApplicationRepo;
 import com.project.demo.data.repositories.ApplicationTechnologyRepo;
@@ -35,8 +36,6 @@ public class DashboardService {
 	private final DependencyTypeRepository dependencyTypeRepository;
 
 	public DashboardStats getStats(User currentUser) {
-		String role = currentUser.getRole();
-
 		long totalOrganizations;
 		long activeOrganizations;
 		long inactiveOrganizations;
@@ -44,7 +43,7 @@ public class DashboardService {
 		long totalApplications;
 		long activeApplications;
 
-		if ("GLOBAL_ADMIN".equals(role)) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			totalOrganizations = organizationRepository.count();
 			activeOrganizations = organizationRepository.countByActive(true);
 			inactiveOrganizations = organizationRepository.countByActive(false);

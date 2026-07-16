@@ -10,12 +10,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.project.demo.auth.AuthSession;
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.Notification;
 import com.project.demo.data.entity.User;
 import com.project.demo.data.repositories.UserRepository;
@@ -29,31 +28,23 @@ import jakarta.persistence.EntityNotFoundException;
 public class NotificationController {
 
     private final NotificationService notificationService;
-    private final AuthSession authSession;
     private final UserRepository userRepository;
 
-    public NotificationController(NotificationService notificationService, AuthSession authSession, UserRepository userRepository) {
+    public NotificationController(NotificationService notificationService, UserRepository userRepository) {
         this.notificationService = notificationService;
-        this.authSession = authSession;
         this.userRepository = userRepository;
     }
 
     private Long resolveOrgId(User user) {
-        String role = user.getRole();
-        if ("GLOBAL_ADMIN".equals(role)) return 0L;
-        if ("ORGANIZATION_ADMIN".equals(role) || "USER".equals(role)) {
-            if (user.getOrganization() != null) return user.getOrganization().getId();
-            return userRepository.findOrganizationIdById(user.getId()).orElse(null);
-        }
-        return null;
+        if (user.getOrganization() != null) return user.getOrganization().getId();
+        return userRepository.findOrganizationIdById(user.getId()).orElse(0L);
     }
 
     @GetMapping
     public ResponseEntity<?> getNotifications(
-            @RequestHeader("X-Auth-Token") String token,
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "50") int size) {
-        User user = authSession.getUser(token);
+        User user = UserContext.currentUser();
         List<Notification> combined = new ArrayList<>();
         Long orgId = resolveOrgId(user);
         if (orgId != null) {
@@ -71,26 +62,28 @@ public class NotificationController {
     }
 
     @GetMapping("/unread-count")
-    public ResponseEntity<?> getUnreadCount(@RequestHeader("X-Auth-Token") String token) {
-        User user = authSession.getUser(token);
+    public ResponseEntity<?> getUnreadCount() {
+        User user = UserContext.currentUser();
         Long orgId = resolveOrgId(user);
         long count = orgId != null ? notificationService.countUnreadByOrg(orgId) : 0;
         count += notificationService.countUnreadByRecipient(user.getId());
         return ResponseEntity.ok(new UnreadCountResponse(count));
     }
 
-    @PutMapping("/{id}/read")
-    public ResponseEntity<?> markRead(@PathVariable Long id, @RequestHeader("X-Auth-Token") String token) {
-        User user = authSession.getUser(token);
-        Long orgId = resolveOrgId(user);
-        Notification notification = notificationService.findById(id);
-        if (!notification.getOrganizationId().equals(orgId)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(SimpleResponse.error("Accès refusé"));
-        }
-        notificationService.markAsRead(id);
-        return ResponseEntity.ok(SimpleResponse.ok("Notification marquée comme lue"));
-    }
+	@PutMapping("/{id}/read")
+	public ResponseEntity<?> markRead(@PathVariable Long id) {
+		User user = UserContext.currentUser();
+		Notification notification = notificationService.findById(id);
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
+			Long orgId = resolveOrgId(user);
+			if (!notification.getOrganizationId().equals(orgId)) {
+				return ResponseEntity.status(HttpStatus.FORBIDDEN)
+					.body(SimpleResponse.error("Accès refusé"));
+			}
+		}
+		notificationService.markAsRead(id);
+		return ResponseEntity.ok(SimpleResponse.ok("Notification marquée comme lue"));
+	}
 
     private record UnreadCountResponse(long count) {}
 }

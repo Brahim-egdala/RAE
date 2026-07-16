@@ -53,18 +53,11 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        long globalAdminCount = userRepository.findByRole("GLOBAL_ADMIN").size();
-
-        if (globalAdminCount > 1) {
-            log.warn("Il y a {} comptes GLOBAL_ADMIN. Un seul est autorisé.", globalAdminCount);
-        }
-
         if (!userRepository.existsByEmail(ADMIN_EMAIL)) {
             User admin = User.builder()
                     .fullName(ADMIN_NAME)
                     .email(ADMIN_EMAIL)
                     .password(passwordEncoder.encode(ADMIN_RAW_PASSWORD))
-                    .role("GLOBAL_ADMIN")
                     .permission(null)
                     .organization(null)
                     .build();
@@ -161,7 +154,6 @@ public class DataInitializer implements CommandLineRunner {
                     .fullName("Admin Organisation Test")
                     .email("adminorg@test.com")
                     .password(passwordEncoder.encode("Password123!"))
-                    .role("ORGANIZATION_ADMIN")
                     .permission(null)
                     .organization(org)
                     .build();
@@ -171,7 +163,6 @@ public class DataInitializer implements CommandLineRunner {
                     .fullName("Utilisateur Test")
                     .email("user@test.com")
                     .password(passwordEncoder.encode("Password123!"))
-                    .role("USER")
                     .permission("VIEW_AND_EDIT")
                     .organization(org)
                     .build();

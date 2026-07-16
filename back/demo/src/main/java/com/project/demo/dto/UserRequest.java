@@ -6,8 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 public record UserRequest(
 	@NotBlank String fullName,
 	@Email @NotBlank String email,
-	@NotBlank String password,
-	@NotBlank String role,
+	String password,
+	String role,
 	String permission,
 	Long organizationId
 ) {}

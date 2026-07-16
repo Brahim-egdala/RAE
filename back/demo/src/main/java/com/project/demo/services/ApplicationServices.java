@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.project.demo.auth.UnauthorizedException;
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.Application;
 import com.project.demo.data.entity.OperatingSystem;
 import com.project.demo.data.entity.Organization;
@@ -47,7 +48,7 @@ public class ApplicationServices {
 
 	@Transactional(readOnly = true)
 	public List<ApplicationDto> getAll(User currentUser) {
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return applicationRepo.findAll().stream()
 				.map(this::toDto)
 				.toList();
@@ -63,7 +64,7 @@ public class ApplicationServices {
 
 	@Transactional(readOnly = true)
 	public Page<ApplicationDto> getAll(User currentUser, Pageable pageable) {
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return applicationRepo.findAll(pageable).map(this::toDto);
 		}
 		Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
@@ -87,7 +88,7 @@ public class ApplicationServices {
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application introuvable"));
 
 		Long appOrgId = appDto.organizationId();
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			Long userOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			if (userOrgId == null || !userOrgId.equals(appOrgId)) {
 				throw new UnauthorizedException("Vous ne pouvez voir que les applications de votre organisation");
@@ -98,7 +99,7 @@ public class ApplicationServices {
 
 	@Transactional(readOnly = true)
 	public List<ApplicationDto> findByOrganizationId(Long orgId, User currentUser) {
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			Long userOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			if (userOrgId == null || !userOrgId.equals(orgId)) {
 				throw new UnauthorizedException("Vous ne pouvez voir que les applications de votre organisation");
@@ -111,7 +112,7 @@ public class ApplicationServices {
 
 	@Transactional(readOnly = true)
 	public Page<ApplicationDto> findByOrganizationId(Long orgId, User currentUser, Pageable pageable) {
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			Long userOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			if (userOrgId == null || !userOrgId.equals(orgId)) {
 				throw new UnauthorizedException("Vous ne pouvez voir que les applications de votre organisation");
@@ -125,12 +126,12 @@ public class ApplicationServices {
 		if (applicationRepo.existsByCode(request.code())) {
 			throw new ResourceConflictException("Le code application " + request.code() + " existe déjà.");
 		}
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			Application application = toEntity(request);
 			application.setId(null);
 			return applicationRepo.save(application);
 		}
-		if ("ORGANIZATION_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("ORGANIZATION_ADMIN")) {
 			Long userOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			if (userOrgId == null || !userOrgId.equals(request.organizationId())) {
 				throw new UnauthorizedException("Vous ne pouvez créer des applications que pour votre organisation");
@@ -139,7 +140,7 @@ public class ApplicationServices {
 			application.setId(null);
 			return applicationRepo.save(application);
 		}
-		if ("USER".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("USER")) {
 			if ("READ_ONLY".equals(currentUser.getPermission())) {
 				throw new UnauthorizedException("Vous n'avez pas les droits d'écriture");
 			}
@@ -164,12 +165,12 @@ public class ApplicationServices {
 
 		Long appOrgId = existing.getOrganization() != null ? existing.getOrganization().getId() : null;
 
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			Application application = toEntity(request);
 			application.setId(id);
 			return applicationRepo.save(application);
 		}
-		if ("ORGANIZATION_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("ORGANIZATION_ADMIN")) {
 			Long userOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			if (userOrgId == null || !userOrgId.equals(appOrgId)) {
 				throw new UnauthorizedException("Vous ne pouvez modifier que les applications de votre organisation");
@@ -178,7 +179,7 @@ public class ApplicationServices {
 			application.setId(id);
 			return applicationRepo.save(application);
 		}
-		if ("USER".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("USER")) {
 			if ("READ_ONLY".equals(currentUser.getPermission())) {
 				throw new UnauthorizedException("Vous n'avez pas les droits d'écriture");
 			}
@@ -203,13 +204,13 @@ public class ApplicationServices {
 
 		String logoUrl = application.getLogoUrl();
 
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			cleanupDependencies(id);
 			applicationRepo.delete(application);
 			fileStorageService.deleteLogo(logoUrl);
 			return;
 		}
-		if ("ORGANIZATION_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("ORGANIZATION_ADMIN")) {
 			Long userOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			Long appOrgId = application.getOrganization() != null ? application.getOrganization().getId() : null;
 			if (userOrgId == null || !userOrgId.equals(appOrgId)) {
@@ -220,7 +221,7 @@ public class ApplicationServices {
 			fileStorageService.deleteLogo(logoUrl);
 			return;
 		}
-		if ("USER".equals(currentUser.getRole()) && "VIEW_AND_EDIT".equals(currentUser.getPermission())) {
+		if (UserContext.hasRole("USER") && "VIEW_AND_EDIT".equals(currentUser.getPermission())) {
 			Long userOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			Long appOrgId = application.getOrganization() != null ? application.getOrganization().getId() : null;
 			if (userOrgId == null || !userOrgId.equals(appOrgId)) {
@@ -246,7 +247,7 @@ public class ApplicationServices {
 
 		Long appOrgId = application.getOrganization() != null ? application.getOrganization().getId() : null;
 
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			String oldLogo = application.getLogoUrl();
 			String newLogo = fileStorageService.storeLogo(file, id);
 			application.setLogoUrl(newLogo);
@@ -254,7 +255,7 @@ public class ApplicationServices {
 			fileStorageService.deleteLogo(oldLogo);
 			return newLogo;
 		}
-		if ("ORGANIZATION_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("ORGANIZATION_ADMIN")) {
 			Long userOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			if (userOrgId == null || !userOrgId.equals(appOrgId)) {
 				throw new UnauthorizedException("Vous ne pouvez modifier que les applications de votre organisation");
@@ -266,7 +267,7 @@ public class ApplicationServices {
 			fileStorageService.deleteLogo(oldLogo);
 			return newLogo;
 		}
-		if ("USER".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("USER")) {
 			if ("READ_ONLY".equals(currentUser.getPermission())) {
 				throw new UnauthorizedException("Vous n'avez pas les droits d'écriture");
 			}
@@ -295,13 +296,13 @@ public class ApplicationServices {
 
 		String logoUrl = application.getLogoUrl();
 
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			application.setLogoUrl(null);
 			applicationRepo.save(application);
 			fileStorageService.deleteLogo(logoUrl);
 			return;
 		}
-		if ("ORGANIZATION_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("ORGANIZATION_ADMIN")) {
 			Long userOrgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			if (userOrgId == null || !userOrgId.equals(appOrgId)) {
 				throw new UnauthorizedException("Vous ne pouvez modifier que les applications de votre organisation");
@@ -311,7 +312,7 @@ public class ApplicationServices {
 			fileStorageService.deleteLogo(logoUrl);
 			return;
 		}
-		if ("USER".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("USER")) {
 			if ("READ_ONLY".equals(currentUser.getPermission())) {
 				throw new UnauthorizedException("Vous n'avez pas les droits d'écriture");
 			}
@@ -329,7 +330,7 @@ public class ApplicationServices {
 
 	@Transactional(readOnly = true)
 	public Page<ApplicationDto> search(String q, User currentUser, Pageable pageable) {
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return applicationRepo.findByNameContainingIgnoreCase(q, pageable).map(this::toDto);
 		}
 		Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;

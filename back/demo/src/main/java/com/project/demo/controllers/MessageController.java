@@ -5,12 +5,11 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.project.demo.auth.AuthSession;
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.Message;
 import com.project.demo.data.entity.User;
 import com.project.demo.data.repositories.MessageRepository;
@@ -21,21 +20,16 @@ import com.project.demo.dto.SimpleResponse;
 public class MessageController {
 
     private final MessageRepository messageRepository;
-    private final AuthSession authSession;
 
-    public MessageController(MessageRepository messageRepository, AuthSession authSession) {
+    public MessageController(MessageRepository messageRepository) {
         this.messageRepository = messageRepository;
-        this.authSession = authSession;
     }
 
     @GetMapping("/messages")
     public ResponseEntity<?> getMessages(
-            @RequestHeader("X-Auth-Token") String token,
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "50") int size) {
-        User user = authSession.getUser(token);
-        String role = user.getRole();
-        if (!"GLOBAL_ADMIN".equals(role) && !"ORGANIZATION_ADMIN".equals(role)) {
+        if (!UserContext.hasRole("GLOBAL_ADMIN") && !UserContext.hasRole("ORGANIZATION_ADMIN")) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(SimpleResponse.error("Accès refusé"));
         }

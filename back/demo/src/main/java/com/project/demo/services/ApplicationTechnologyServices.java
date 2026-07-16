@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.project.demo.auth.UnauthorizedException;
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.Application;
 import com.project.demo.data.entity.ApplicationTechnology;
 import com.project.demo.data.entity.ApplicationTechnologyId;
@@ -34,7 +35,7 @@ public class ApplicationTechnologyServices {
 
 	@Transactional(readOnly = true)
 	public List<ApplicationTechnology> getAll(User currentUser) {
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return applicationTechnologyRepo.findAll();
 		}
 		Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
@@ -54,7 +55,7 @@ public class ApplicationTechnologyServices {
 
 	@Transactional(readOnly = true)
 	public List<ApplicationTechnology> getByTechnologyId(Long technologyId, User currentUser) {
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			if (orgId == null) {
 				return List.of();
@@ -108,7 +109,7 @@ public class ApplicationTechnologyServices {
 	}
 
 	private void checkAppAccess(Application app, User currentUser) {
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return;
 		}
 		Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;

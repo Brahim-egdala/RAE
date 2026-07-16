@@ -1,73 +1,74 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PublicNavbar from '../components/PublicNavbar.jsx'
 import PublicFooter from '../components/PublicFooter.jsx'
+import { initKeycloak, getKeycloak, login } from '../utils/auth.js'
 import { transformUser, setAuthToken } from '../utils/api.js'
 import { logoUrl } from '../utils/assets.js'
 
 function LoginPage() {
   const navigate = useNavigate()
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [errorMessage, setErrorMessage] = useState('')
-  const [inputReady, setInputReady] = useState(false)
-  const [formLoading, setFormLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const finalizeLogin = useCallback(async (authenticated) => {
+    if (!authenticated) {
+      setLoading(false)
+      return
+    }
+    try {
+      const kc = getKeycloak()
+      const token = kc?.token
+      const res = await fetch('/api/auth/me', {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      })
+      if (!res.ok) {
+        const text = await res.text()
+        setError(text.includes('Utilisateur introuvable') ? 'Aucun compte associé à cet email. Contactez un administrateur.' : 'Erreur de connexion')
+        setLoading(false)
+        return
+      }
+      const userData = await res.json()
+      let user = userData
+      if (user.organizationId) {
+        try {
+          const orgRes = await fetch('/api/organizations/' + user.organizationId)
+          if (orgRes.ok) {
+            const org = await orgRes.json()
+            user.organization = org
+          }
+        } catch { /* ignore */ }
+      }
+      if (kc?.token) setAuthToken(kc.token)
+      localStorage.setItem('authUser', JSON.stringify(transformUser(user)))
+      navigate('/react/dashboard', { replace: true })
+    } catch {
+      setError('Erreur de connexion au serveur')
+      setLoading(false)
+    }
+  }, [navigate])
 
   useEffect(() => {
-    setUsername('')
-    setPassword('')
-    setShowPassword(false)
-    const timer = setTimeout(() => setInputReady(true), 100)
-    return () => clearTimeout(timer)
-  }, [])
+    initKeycloak().then(finalizeLogin)
+  }, [finalizeLogin])
 
-  const fetchOrganization = async (orgId) => {
-    try {
-      const res = await fetch('/api/organizations/' + orgId)
-      if (res.ok) return await res.json()
-    } catch { /* ignore */ }
-    return null
-  }
-
-  const handleLogin = async (e) => {
-    e.preventDefault()
-    setErrorMessage('')
-    setFormLoading(true)
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password })
-      })
-      const data = await res.json()
-      if (data.success) {
-        let user = data.user
-        if (user.organizationId) {
-          const org = await fetchOrganization(user.organizationId)
-          if (org) user.organization = org
-        }
-        localStorage.setItem('authUser', JSON.stringify(transformUser(user)))
-        setAuthToken(data.token)
-        setUsername('')
-        setPassword('')
-        setShowPassword(false)
-        navigate('/react/dashboard')
-      } else {
-        setErrorMessage(data.message || 'Email ou mot de passe invalide')
-      }
-    } catch {
-      setErrorMessage('Email ou mot de passe invalide')
-    } finally {
-      setFormLoading(false)
-    }
-  }
-
-  const handleRetry = () => {
-    setErrorMessage('')
-    setUsername('')
-    setPassword('')
-    setShowPassword(false)
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+        <PublicNavbar activePage="login" />
+        <div className="login-wrapper">
+          <div className="login-container">
+            <div className="login-brand-section" style={{ width: '100%', justifyContent: 'center', alignItems: 'center', display: 'flex', flexDirection: 'column' }}>
+              <div className="login-brand-emblem">
+                <img src={logoUrl} alt="RIM" width="100" height="100" />
+              </div>
+              <div style={{ marginTop: '20px', color: 'var(--gray-500)' }}>Connexion en cours...</div>
+            </div>
+          </div>
+        </div>
+        <PublicFooter />
+      </div>
+    )
   }
 
   return (
@@ -80,75 +81,16 @@ function LoginPage() {
               <div className="login-card-title">Connexion</div>
               <div className="login-card-subtitle">Accédez à votre espace RAE</div>
 
-              <form onSubmit={handleLogin} autoComplete="off">
-                {errorMessage ? (
-                  <div className="error-box">
-                    <div>{errorMessage}</div>
-                    <button type="button" onClick={handleRetry}>Réessayer</button>
-                  </div>
-                ) : null}
-
-                <div className="form-group">
-                  <label className="form-label" htmlFor="id_username">
-                    Mail <span className="form-required">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    name="username"
-                    id="id_username"
-                    className="form-control"
-                    autoCapitalize="none"
-                    autoComplete="off"
-                    maxLength={256}
-                    required
-                    readOnly={!inputReady}
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    onClick={(e) => { if (!inputReady) setInputReady(true) }}
-                    placeholder="votre.email@exemple.com"
-                  />
+              {error ? (
+                <div className="error-box" style={{ marginBottom: '16px' }}>
+                  <div>{error}</div>
                 </div>
+              ) : null}
 
-                <div className="form-group">
-                  <label className="form-label" htmlFor="id_password">
-                    Mot de passe <span className="form-required">*</span>
-                  </label>
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    name="password"
-                    id="id_password"
-                    className="form-control"
-                    required
-                    autoComplete="new-password"
-                    readOnly={!inputReady}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    onClick={(e) => { if (!inputReady) setInputReady(true) }}
-                    placeholder="Votre mot de passe"
-                  />
-                  <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <input
-                      type="checkbox"
-                      id="password-visibility"
-                      checked={showPassword}
-                      onChange={(e) => setShowPassword(e.target.checked)}
-                      style={{ cursor: 'pointer' }}
-                    />
-                    <label htmlFor="password-visibility" style={{ fontSize: '0.85rem', color: 'var(--gray-600)', cursor: 'pointer' }}>
-                      Afficher le mot de passe
-                    </label>
-                  </div>
-                </div>
-
-                <button type="submit" className="btn btn-primary" disabled={formLoading} style={{ width: '100%', justifyContent: 'center', padding: '12px', opacity: formLoading ? 0.65 : 1, cursor: formLoading ? 'not-allowed' : 'pointer' }}>
-                  {formLoading ? (
-                    <span className="btn-spinner" />
-                  ) : (
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-                  )}
-                  Connexion
-                </button>
-              </form>
+              <button type="button" className="btn btn-primary" onClick={login} style={{ width: '100%', justifyContent: 'center', padding: '12px' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                Se connecter
+              </button>
 
               <div className="login-links">
                 <button className="login-link-btn login-link-btn-primary" onClick={() => navigate('/react/modifier-password')}>

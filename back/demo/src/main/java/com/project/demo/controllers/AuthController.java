@@ -6,18 +6,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.project.demo.auth.AuthSession;
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.User;
 import com.project.demo.dto.AdminChangePasswordRequest;
 import com.project.demo.dto.AdminResetExecuteRequest;
-import com.project.demo.dto.AuthLoginResponse;
-import com.project.demo.dto.AuthResponse;
-import com.project.demo.dto.LoginRequest;
-import com.project.demo.dto.RegisterRequest;
 import com.project.demo.dto.ResetPasswordRequest;
 import com.project.demo.dto.SimpleResponse;
 import com.project.demo.dto.UserResponse;
@@ -31,22 +26,25 @@ import jakarta.validation.Valid;
 public class AuthController {
 
 	private final AuthService authService;
-	private final AuthSession authSession;
 
-	public AuthController(AuthService authService, AuthSession authSession) {
+	public AuthController(AuthService authService) {
 		this.authService = authService;
-		this.authSession = authSession;
 	}
 
 	@PostMapping("/admin/change-password")
 	public ResponseEntity<SimpleResponse> changeAdminPassword(
-			@RequestHeader("X-Auth-Token") String token,
-			@Valid @RequestBody AdminChangePasswordRequest request,
+			@RequestBody AdminChangePasswordRequest request,
 			HttpServletRequest httpRequest) {
-		User currentUser = authSession.getUser(token);
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		User currentUser = UserContext.currentUser();
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN)
 				.body(SimpleResponse.error("Accès refusé"));
+		}
+		if (request.currentPassword() == null || request.currentPassword().isBlank()) {
+			return ResponseEntity.badRequest().body(SimpleResponse.error("Mot de passe actuel requis"));
+		}
+		if (request.newPassword() == null || request.newPassword().isBlank()) {
+			return ResponseEntity.badRequest().body(SimpleResponse.error("Nouveau mot de passe requis"));
 		}
 		try {
 			authService.changeAdminPassword(currentUser.getEmail(), request.currentPassword(), request.newPassword(), httpRequest.getRemoteAddr());
@@ -57,11 +55,9 @@ public class AuthController {
 	}
 
 	@PostMapping("/admin/reset-request")
-	public ResponseEntity<SimpleResponse> requestAdminReset(
-			@RequestHeader("X-Auth-Token") String token,
-			HttpServletRequest httpRequest) {
-		User currentUser = authSession.getUser(token);
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+	public ResponseEntity<SimpleResponse> requestAdminReset(HttpServletRequest httpRequest) {
+		User currentUser = UserContext.currentUser();
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN)
 				.body(SimpleResponse.error("Accès refusé"));
 		}
@@ -75,13 +71,18 @@ public class AuthController {
 
 	@PostMapping("/admin/reset-execute")
 	public ResponseEntity<SimpleResponse> executeAdminReset(
-			@RequestHeader("X-Auth-Token") String token,
-			@Valid @RequestBody AdminResetExecuteRequest request,
+			@RequestBody AdminResetExecuteRequest request,
 			HttpServletRequest httpRequest) {
-		User currentUser = authSession.getUser(token);
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		User currentUser = UserContext.currentUser();
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN)
 				.body(SimpleResponse.error("Accès refusé"));
+		}
+		if (request.token() == null || request.token().isBlank()) {
+			return ResponseEntity.badRequest().body(SimpleResponse.error("Token requis"));
+		}
+		if (request.newPassword() == null || request.newPassword().isBlank()) {
+			return ResponseEntity.badRequest().body(SimpleResponse.error("Nouveau mot de passe requis"));
 		}
 		try {
 			authService.executeAdminPasswordReset(request.token(), request.newPassword(), httpRequest.getRemoteAddr());
@@ -91,38 +92,22 @@ public class AuthController {
 		}
 	}
 
-	@PostMapping("/register")
-	public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
-	}
-
-	@PostMapping("/login")
-	public ResponseEntity<AuthLoginResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
-		try {
-			return ResponseEntity.ok(authService.login(request, httpRequest.getRemoteAddr()));
-		} catch (IllegalArgumentException e) {
-			return ResponseEntity.ok(AuthLoginResponse.error(e.getMessage()));
-		} catch (Exception e) {
-			return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-				.body(AuthLoginResponse.error("Erreur interne du serveur"));
-		}
-	}
-
-	@PostMapping("/logout")
-	public ResponseEntity<SimpleResponse> logout(@RequestHeader("X-Auth-Token") String token) {
-		authService.logout(token);
-		return ResponseEntity.ok(SimpleResponse.ok("Déconnecté avec succès"));
-	}
-
 	@GetMapping("/me")
-	public ResponseEntity<UserResponse> me(@RequestHeader("X-Auth-Token") String token) {
-		return ResponseEntity.ok(authService.findById(authSession.getUser(token).getId()));
+	public ResponseEntity<UserResponse> me() {
+		UserResponse response = authService.findById(UserContext.currentUser().getId());
+		UserResponse enriched = new UserResponse(
+			response.id(), response.fullName(), response.email(),
+			UserContext.currentRole(),
+			response.permission(), response.organizationId(), response.organizationName(),
+			response.active()
+		);
+		return ResponseEntity.ok(enriched);
 	}
 
 	@GetMapping("/user/{id}")
-	public ResponseEntity<UserResponse> getUser(@PathVariable Long id, @RequestHeader("X-Auth-Token") String token) {
-		User currentUser = authSession.getUser(token);
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole()) && !currentUser.getId().equals(id)) {
+	public ResponseEntity<UserResponse> getUser(@PathVariable Long id) {
+		User currentUser = UserContext.currentUser();
+		if (!UserContext.hasRole("GLOBAL_ADMIN") && !currentUser.getId().equals(id)) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN)
 				.body(null);
 		}

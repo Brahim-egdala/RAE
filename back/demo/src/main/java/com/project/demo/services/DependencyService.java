@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.project.demo.auth.UnauthorizedException;
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.Application;
 import com.project.demo.data.entity.Dependency;
 import com.project.demo.data.entity.DependencyType;
@@ -39,7 +40,7 @@ public class DependencyService {
 
 	@Transactional(readOnly = true)
 	public List<DependencyResponse> findAll(User currentUser) {
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return dependencyRepository.findAllWithJoins().stream()
 				.map(this::toResponse)
 				.toList();
@@ -55,7 +56,7 @@ public class DependencyService {
 
 	@Transactional(readOnly = true)
 	public Page<DependencyResponse> findAll(User currentUser, Pageable pageable) {
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return dependencyRepository.findAll(pageable).map(this::toResponse);
 		}
 		Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
@@ -175,7 +176,7 @@ public class DependencyService {
 	}
 
 	private void checkAppAccess(Long appId, User currentUser) {
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return;
 		}
 		Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
@@ -190,7 +191,7 @@ public class DependencyService {
 	}
 
 	private void checkDependencyAccess(Dependency dependency, User currentUser) {
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return;
 		}
 		Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
@@ -207,7 +208,7 @@ public class DependencyService {
 	}
 
 	private boolean canAccess(Dependency d, User currentUser) {
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			return true;
 		}
 		Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;

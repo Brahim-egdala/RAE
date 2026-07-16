@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.project.demo.auth.UnauthorizedException;
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.Technology;
 import com.project.demo.data.repositories.TechnologyRepo;
 
@@ -32,12 +34,18 @@ public class TechnologyServices {
 
 	@Transactional
 	public Technology create(Technology technology) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
+			throw new UnauthorizedException("Seul un GLOBAL_ADMIN peut créer des technologies");
+		}
 		technology.setId(null);
 		return technologyRepo.save(technology);
 	}
 
 	@Transactional
 	public Technology update(Long id, Technology technology) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
+			throw new UnauthorizedException("Seul un GLOBAL_ADMIN peut modifier des technologies");
+		}
 		getById(id);
 		technology.setId(id);
 		return technologyRepo.save(technology);
@@ -45,6 +53,9 @@ public class TechnologyServices {
 
 	@Transactional
 	public void delete(Long id) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
+			throw new UnauthorizedException("Seul un GLOBAL_ADMIN peut supprimer des technologies");
+		}
 		Technology technology = getById(id);
 		technologyRepo.delete(technology);
 	}

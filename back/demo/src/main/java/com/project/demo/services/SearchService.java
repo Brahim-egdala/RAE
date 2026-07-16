@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.User;
 import com.project.demo.data.repositories.ApplicationRepo;
 import com.project.demo.dto.SearchResultDto;
@@ -25,7 +26,7 @@ public class SearchService {
 
     public List<SearchResultDto> search(String q, Long orgId, User currentUser, int limit) {
         Long effectiveOrgId = orgId;
-        if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+        if (!UserContext.hasRole("GLOBAL_ADMIN")) {
             effectiveOrgId = currentUser.getOrganization() != null
                 ? currentUser.getOrganization().getId()
                 : null;

@@ -731,15 +731,18 @@ function DashboardPage() {
     setEditUserModalOpen(true)
   }
 
-  const updateOrgUser = async (e) => {
+  const saveEditUserPermission = async (e) => {
     e.preventDefault()
+    if (!editUserFormData.id) return
     setEditUserFormLoading(true)
     try {
-      const orgId = authUser.organization ? authUser.organization.id : null
-      const payload = { fullName: editUserFormData.fullName, email: editUserFormData.email, password: editUserFormData.password, role: editUserFormData.role, permission: editUserFormData.permission, organizationId: orgId }
-      const res = await apiFetch('/api/users/' + editUserFormData.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      const res = await apiFetch('/api/users/' + editUserFormData.id + '/permission', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ permission: editUserFormData.permission })
+      })
       if (res.ok) {
-        showToast('Utilisateur mis à jour avec succès !')
+        showToast('Permission modifiée avec succès !')
         setEditUserModalOpen(false)
         loadUsers()
       } else {
@@ -1230,10 +1233,10 @@ function DashboardPage() {
   const handleLogout = async () => {
     openConfirm('Déconnexion', 'Voulez-vous vraiment vous déconnecter ?', async () => {
       closeConfirm()
-      try { await apiFetch('/api/auth/logout', { method: 'POST' }) } catch { }
       clearAuthToken()
       localStorage.removeItem('authUser')
-      navigate('/react/login')
+      const { logout } = await import('../utils/auth.js')
+      logout()
     })
   }
 
@@ -1520,41 +1523,18 @@ function DashboardPage() {
         </div>
       )}
 
-      {/* Edit User Modal (for ORG_ADMIN) */}
+      {/* Edit User Modal (for ORG_ADMIN) — permission only */}
       {editUserModalOpen && (
         <div key="edit-user-modal" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ background: 'var(--white)', borderRadius: 'var(--radius-lg)', padding: '32px', maxWidth: '480px', width: '92%', boxShadow: 'var(--shadow-lg)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--gray-900)' }}>Modifier l'Utilisateur</div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--gray-900)' }}>Modifier la permission</div>
               <button onClick={() => { setEditUserFormData({ id: '', fullName: '', email: '', password: '', role: 'USER', permission: 'VIEW_ONLY' }); setEditUserModalOpen(false) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gray-500)', fontSize: '1.4rem', lineHeight: 1 }}>×</button>
             </div>
-            <form onSubmit={updateOrgUser} autoComplete="off" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div>
-                <label className="form-label">Nom complet <span className="form-required">*</span></label>
-                <input type="text" className="form-control" required placeholder="Nom complet"
-                  value={editUserFormData.fullName}
-                  onChange={e => setEditUserFormData({ ...editUserFormData, fullName: e.target.value })} />
-              </div>
-              <div>
-                <label className="form-label">Email <span className="form-required">*</span></label>
-                <input type="email" className="form-control" required placeholder="email@organisation.mr"
-                  value={editUserFormData.email}
-                  onChange={e => setEditUserFormData({ ...editUserFormData, email: e.target.value })} />
-              </div>
-              <div>
-                <label className="form-label">Mot de passe <span style={{ color: 'var(--gray-500)', fontWeight: 400, fontSize: '0.78rem' }}>(laisser vide pour conserver l'actuel)</span></label>
-                <input type="password" className="form-control" placeholder="Nouveau mot de passe" autoComplete="new-password"
-                  value={editUserFormData.password}
-                  onChange={e => setEditUserFormData({ ...editUserFormData, password: e.target.value })} />
-              </div>
-              <div>
-                <label className="form-label">Rôle <span className="form-required">*</span></label>
-                <select className="form-control" required
-                  value={editUserFormData.role}
-                  onChange={e => setEditUserFormData({ ...editUserFormData, role: e.target.value })}>
-                  <option value="USER">Utilisateur</option>
-                  {isOrgAdmin && <option value="ORGANIZATION_ADMIN">Admin d'Organisation</option>}
-                </select>
+            <form onSubmit={saveEditUserPermission} autoComplete="off" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ background: 'var(--gray-50)', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-md)', padding: '16px', marginBottom: '4px' }}>
+                <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--gray-900)', marginBottom: '4px' }}>{editUserFormData.fullName}</div>
+                <div style={{ fontSize: '0.88rem', color: 'var(--gray-600)' }}>{editUserFormData.email}</div>
               </div>
               <div>
                 <label className="form-label">Permission</label>

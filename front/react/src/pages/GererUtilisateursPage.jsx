@@ -4,6 +4,51 @@ import ProfileModal from '../components/ProfileModal.jsx'
 import { transformUser, apiFetch, clearAuthToken } from '../utils/api.js'
 import { logoUrl } from '../utils/assets.js'
 
+/* ─────────────────────────────────────────────────────────────
+   Confirm Modal Helper
+───────────────────────────────────────────────────────────── */
+function ConfirmModal({ open, title, message, onConfirm, onCancel }) {
+  const [loading, setLoading] = useState(false)
+  if (!open) return null
+  const handleConfirm = async () => {
+    setLoading(true)
+    try { await onConfirm() } catch {}
+    setLoading(false)
+  }
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ background: 'var(--white)', borderRadius: 'var(--radius-lg)', padding: '32px', maxWidth: '420px', width: '90%', boxShadow: 'var(--shadow-lg)' }}>
+        <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--gray-900)', marginBottom: '12px' }}>{title}</div>
+        <div style={{ color: 'var(--gray-600)', fontSize: '0.92rem', lineHeight: 1.6, marginBottom: '24px' }}>{message}</div>
+        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+          <button className="btn btn-ghost btn-sm" onClick={onCancel}>Annuler</button>
+          <button className="btn btn-sm" disabled={loading} style={{ background: 'var(--red)', color: 'var(--white)', border: 'none', padding: '8px 20px', borderRadius: 'var(--radius-sm)', fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }} onClick={handleConfirm}>{loading ? <><span className="btn-spinner"></span>Traitement...</> : 'Confirmer'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Toast Notification Helper
+───────────────────────────────────────────────────────────── */
+function Toast({ msg, type, onClose }) {
+  useEffect(() => {
+    if (!msg) return
+    const t = setTimeout(onClose, 3500)
+    return () => clearTimeout(t)
+  }, [msg])
+  if (!msg) return null
+  const bg = type === 'success' ? '#006233' : type === 'error' ? '#D21034' : '#8a6d00'
+  return (
+    <div style={{ position: 'fixed', bottom: '24px', right: '24px', background: bg, color: '#fff', padding: '14px 20px', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-lg)', zIndex: 3000, fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '10px', maxWidth: '360px' }}>
+      <span>{type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️'}</span>
+      <span style={{ flex: 1 }}>{msg}</span>
+      <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, padding: 0, marginLeft: '8px' }}>×</button>
+    </div>
+  )
+}
+
 function GererUtilisateursPage() {
   const navigate = useNavigate()
   const [authUser, setAuthUser] = useState(null)
@@ -13,6 +58,28 @@ function GererUtilisateursPage() {
   const [filterRole, setFilterRole] = useState('')
   const [filterOrg, setFilterOrg] = useState('')
   const [orgOptions, setOrgOptions] = useState([])
+
+  /* ── User creation modal (for ORG_ADMIN) ── */
+  const [createUserModalOpen, setCreateUserModalOpen] = useState(false)
+  const [createUserFormData, setCreateUserFormData] = useState({ fullName: '', email: '', password: '', permission: 'VIEW_ONLY' })
+  const [createUserFormLoading, setCreateUserFormLoading] = useState(false)
+
+  /* ── Edit permission modal ── */
+  const [editPermModalOpen, setEditPermModalOpen] = useState(false)
+  const [editPermTarget, setEditPermTarget] = useState(null)
+  const [editPermValue, setEditPermValue] = useState('VIEW_ONLY')
+  const [editPermLoading, setEditPermLoading] = useState(false)
+
+  /* ── Block/Unblock loading tracking ── */
+  const [togglingUserId, setTogglingUserId] = useState(null)
+
+  /* Alert / Modal State */
+  const [toast, setToast] = useState({ msg: '', type: 'success' })
+  const [confirm, setConfirm] = useState({ open: false, title: '', message: '', onConfirm: null })
+
+  const showToast = (msg, type = 'success') => setToast({ msg, type })
+  const openConfirm = (title, message, onConfirm) => setConfirm({ open: true, title, message, onConfirm })
+  const closeConfirm = () => setConfirm({ ...confirm, open: false })
 
   useEffect(() => {
     const str = localStorage.getItem('authUser')
@@ -67,6 +134,74 @@ function GererUtilisateursPage() {
       .catch(() => {})
   }
 
+  const createUser = async (e) => {
+    e.preventDefault()
+    const oid = authUser.organization ? authUser.organization.id : null
+    if (!oid) { showToast('Organisation non trouvée.', 'error'); return }
+    setCreateUserFormLoading(true)
+    try {
+      const payload = { fullName: createUserFormData.fullName, email: createUserFormData.email, password: createUserFormData.password, role: 'USER', permission: createUserFormData.permission, organizationId: oid }
+      const res = await apiFetch('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      if (res.ok) {
+        showToast('Utilisateur créé avec succès !')
+        setCreateUserModalOpen(false)
+        setCreateUserFormData({ fullName: '', email: '', password: '', permission: 'VIEW_ONLY' })
+        loadUsers()
+      } else {
+        try { const d = await res.json(); showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error') } catch { showToast('Erreur serveur.', 'error') }
+      }
+    } catch { showToast('Erreur serveur.', 'error') }
+    setCreateUserFormLoading(false)
+  }
+
+  const toggleBlockUser = async (u) => {
+    const isActive = u.active !== false
+    const action = isActive ? 'bloquer' : 'débloquer'
+    openConfirm(
+      `${isActive ? 'Bloquer' : 'Débloquer'} l'utilisateur`,
+      `Êtes-vous sûr de vouloir ${action} le compte de "${u.fullName || u.full_name}" ?`,
+      async () => {
+        closeConfirm()
+        setTogglingUserId(u.id)
+        try {
+          const endpoint = isActive ? '/deactivate' : '/activate'
+          const res = await apiFetch('/api/users/' + u.id + endpoint, { method: 'PUT' })
+          if (res.ok) { showToast(`Utilisateur ${isActive ? 'bloqué' : 'débloqué'}.`); loadUsers() }
+          else { try { const d = await res.json(); showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error') } catch { showToast('Erreur serveur.', 'error') } }
+        } catch { showToast('Erreur serveur.', 'error') }
+        setTogglingUserId(null)
+      }
+    )
+  }
+
+  const openEditPermission = (u) => {
+    setEditPermTarget(u)
+    setEditPermValue(u.permission || 'VIEW_ONLY')
+    setEditPermModalOpen(true)
+  }
+
+  const savePermission = async (e) => {
+    e.preventDefault()
+    if (!editPermTarget) return
+    setEditPermLoading(true)
+    try {
+      const res = await apiFetch('/api/users/' + editPermTarget.id + '/permission', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ permission: editPermValue })
+      })
+      if (res.ok) {
+        showToast('Permission modifiée avec succès !')
+        setEditPermModalOpen(false)
+        setEditPermTarget(null)
+        loadUsers()
+      } else {
+        try { const d = await res.json(); showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error') } catch { showToast('Erreur serveur.', 'error') }
+      }
+    } catch { showToast('Erreur serveur.', 'error') }
+    setEditPermLoading(false)
+  }
+
   const getInitials = (name) => {
     if (!name) return '?'
     const parts = name.trim().split(/\s+/)
@@ -80,15 +215,16 @@ function GererUtilisateursPage() {
     return matchK && matchR && matchO
   })
 
-  const admins = allUsers.filter(u => (u.role || '').toUpperCase() === 'ADMIN').length
-  const regularUsers = allUsers.length - admins
+  const role = (authUser?.role || '').toUpperCase()
+  const isGlobalAdmin = role === 'GLOBAL_ADMIN'
+  const isOrgAdmin = role === 'ORGANIZATION_ADMIN'
 
   const handleLogout = async () => {
     if (window.confirm('Déconnecter ?')) {
-      try { await apiFetch('/api/auth/logout', { method: 'POST' }) } catch {}
       clearAuthToken()
       localStorage.removeItem('authUser')
-      navigate('/react/login')
+      const { logout } = await import('../utils/auth.js')
+      logout()
     }
   }
 
@@ -97,10 +233,6 @@ function GererUtilisateursPage() {
   const userFullName = authUser.fullName || authUser.full_name || ''
   const userInitials = getInitials(userFullName)
   const orgName = authUser.organization ? authUser.organization.name : (authUser.organizationName || '')
-  const role = (authUser.role || '').toUpperCase()
-  const isGlobalAdmin = role === 'GLOBAL_ADMIN'
-  const isOrgAdmin = role === 'ORGANIZATION_ADMIN'
-  const isAdmin = isGlobalAdmin || isOrgAdmin
 
   const menuItems = [
     { id: 'dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', label: 'TABLEAU DE BORD', path: '/react/dashboard' },
@@ -113,6 +245,15 @@ function GererUtilisateursPage() {
 
   return (
     <>
+      <Toast msg={toast.msg} type={toast.type} onClose={() => setToast({ msg: '', type: 'success' })} />
+      <ConfirmModal
+        open={confirm.open}
+        title={confirm.title}
+        message={confirm.message}
+        onConfirm={confirm.onConfirm}
+        onCancel={closeConfirm}
+      />
+
       <div className="app-layout">
         <header className="topbar">
           <div className="topbar-left">
@@ -172,50 +313,28 @@ function GererUtilisateursPage() {
                 <div className="section-title">Gérer les Utilisateurs</div>
                 <div className="section-subtitle">Liste complète des utilisateurs enregistrés sur la plateforme RAE.</div>
               </div>
-              <span className="section-badge badge-blue">{allUsers.length} utilisateur{allUsers.length > 1 ? 's' : ''}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                {(isOrgAdmin || isGlobalAdmin) && (
+                  <button onClick={() => { setCreateUserFormData({ fullName: '', email: '', password: '', permission: 'VIEW_ONLY' }); setCreateUserModalOpen(true) }} className="btn btn-primary">
+                    + Créer un Utilisateur
+                  </button>
+                )}
+                <span className="section-badge badge-blue">{allUsers.length} utilisateur{allUsers.length > 1 ? 's' : ''}</span>
+              </div>
             </div>
 
             <div className="filters-bar">
               <input type="text" className="form-control" placeholder="Rechercher un utilisateur par nom ou email..." value={filterKeyword} onChange={(e) => setFilterKeyword(e.target.value)} />
               <select className="form-control" value={filterRole} onChange={(e) => setFilterRole(e.target.value)} style={{ flex: '0 1 auto' }}>
                 <option value="">Tous les rôles</option>
-                <option value="ADMIN">Admin</option>
+                <option value="GLOBAL_ADMIN">GLOBAL_ADMIN</option>
+                <option value="ORGANIZATION_ADMIN">ORGANIZATION_ADMIN</option>
                 <option value="USER">Utilisateur</option>
               </select>
               <select className="form-control" value={filterOrg} onChange={(e) => setFilterOrg(e.target.value)} style={{ flex: '0 1 auto' }}>
                 <option value="">Toutes les organisations</option>
                 {orgOptions.map(o => <option key={o} value={o}>{o}</option>)}
               </select>
-            </div>
-
-            <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-              <div className="stat-card">
-                <div className="stat-icon" style={{ background: 'var(--gold-light)', color: '#8a6d00' }}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                </div>
-                <div>
-                  <div className="stat-value">{allUsers.length}</div>
-                  <div className="stat-label">Total utilisateurs</div>
-                </div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-icon" style={{ background: 'var(--green-light)', color: 'var(--green)' }}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                </div>
-                <div>
-                  <div className="stat-value">{admins}</div>
-                  <div className="stat-label">Administrateurs</div>
-                </div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-icon" style={{ background: 'var(--gold-light)', color: '#8a6d00' }}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                </div>
-                <div>
-                  <div className="stat-value">{regularUsers}</div>
-                  <div className="stat-label">Utilisateurs standard</div>
-                </div>
-              </div>
             </div>
 
             <div className="table-container">
@@ -226,32 +345,64 @@ function GererUtilisateursPage() {
                     <th>Nom complet</th>
                     <th>Email</th>
                     <th>Rôle</th>
+                    <th>Permission</th>
                     <th>Organisation</th>
+                    <th style={{ textAlign: 'center' }}>Statut</th>
                     <th style={{ textAlign: 'center' }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {allUsers.length === 0
-                    ? <tr><td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>⏳ Chargement des utilisateurs...</td></tr>
+                    ? <tr><td colSpan="8" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>⏳ Chargement des utilisateurs...</td></tr>
                     : filteredUsers.length === 0
-                      ? <tr><td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>Aucun utilisateur trouvé.</td></tr>
+                      ? <tr><td colSpan="8" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>Aucun utilisateur trouvé.</td></tr>
                       : filteredUsers.map(u => {
                         const uOrgName = u.organization ? u.organization.name : (u.organizationName || '—')
                         const ini = getInitials(u.fullName || u.full_name || '')
+                        const isActive = u.active !== false
+                        const uRole = (u.role || '').toUpperCase()
                         return (
                           <tr key={u.id}>
                             <td style={{ color: 'var(--gray-500)', fontWeight: 600 }}>#{u.id || '-'}</td>
                             <td>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'var(--green)', color: 'var(--white)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0 }}>{ini}</div>
+                                <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: isActive ? 'var(--green)' : 'var(--gray-400)', color: 'var(--white)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0 }}>{ini}</div>
                                 <span style={{ fontWeight: 700, color: 'var(--gray-900)' }}>{u.fullName || u.full_name || '-'}</span>
                               </div>
                             </td>
                             <td style={{ color: 'var(--gray-600)' }}>{u.email || '-'}</td>
-                            <td><span className={`tag ${(u.role || '').toUpperCase() === 'ADMIN' ? 'tag-admin' : 'tag-user'}`}>{u.role || '-'}</span></td>
+                            <td>
+                              <span className={`tag ${uRole === 'GLOBAL_ADMIN' ? 'tag-admin' : uRole === 'ORGANIZATION_ADMIN' ? 'tag-admin' : 'tag-user'}`}>
+                                {u.role || '-'}
+                              </span>
+                            </td>
+                            <td style={{ color: 'var(--gray-600)' }}>{u.permission || '-'}</td>
                             <td style={{ color: 'var(--gray-600)', fontWeight: 500 }}>{uOrgName}</td>
                             <td style={{ textAlign: 'center' }}>
-                              <button onClick={() => alert(`Détail utilisateur\n\nNom: ${u.fullName || u.full_name || '-'}\nEmail: ${u.email || '-'}\nRôle: ${u.role || '-'}\nOrganisation: ${u.organization ? u.organization.name : '-'}`)} className="btn btn-ghost btn-sm">Voir</button>
+                              <span className={`tag ${isActive ? 'tag-active' : 'tag-inactive'}`}>{isActive ? 'Actif' : 'Bloqué'}</span>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                                {(isOrgAdmin || isGlobalAdmin) && uRole !== 'GLOBAL_ADMIN' && (
+                                  <>
+                                    <button
+                                      className="btn btn-ghost btn-sm"
+                                      onClick={() => openEditPermission(u)}
+                                      style={{ fontWeight: 600 }}
+                                    >
+                                      Modifier
+                                    </button>
+                                    <button
+                                      className="btn btn-sm"
+                                      disabled={togglingUserId === u.id}
+                                      style={{ background: isActive ? 'var(--red-light)' : '#e8f5e9', color: isActive ? 'var(--red)' : 'var(--green)', border: '1px solid ' + (isActive ? 'var(--red)' : 'var(--green)'), padding: '5px 12px', borderRadius: 'var(--radius-sm)', fontWeight: 700, cursor: togglingUserId === u.id ? 'not-allowed' : 'pointer', fontSize: '0.78rem', opacity: togglingUserId === u.id ? 0.6 : 1 }}
+                                      onClick={() => toggleBlockUser(u)}
+                                    >
+                                      {togglingUserId === u.id ? <><span className="btn-spinner"></span>...</> : (isActive ? 'Bloquer' : 'Débloquer')}
+                                    </button>
+                                  </>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         )
@@ -268,6 +419,87 @@ function GererUtilisateursPage() {
           </main>
         </div>
       </div>
+
+      {/* ── Edit Permission Modal ── */}
+      {editPermModalOpen && editPermTarget && (
+        <div key="edit-perm-modal" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ background: 'var(--white)', borderRadius: 'var(--radius-lg)', padding: '32px', maxWidth: '440px', width: '92%', boxShadow: 'var(--shadow-lg)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--gray-900)' }}>Modifier la permission</div>
+              <button onClick={() => { setEditPermModalOpen(false); setEditPermTarget(null) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gray-500)', fontSize: '1.4rem', lineHeight: 1 }}>×</button>
+            </div>
+            <div style={{ marginBottom: '16px', padding: '12px 16px', background: 'var(--gray-50)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <span style={{ fontSize: '0.85rem', color: 'var(--gray-500)', fontWeight: 600 }}>Utilisateur</span>
+              <span style={{ fontWeight: 700, color: 'var(--gray-900)' }}>{editPermTarget.fullName || editPermTarget.full_name || '-'}</span>
+              <span style={{ fontSize: '0.85rem', color: 'var(--gray-600)' }}>{editPermTarget.email || '-'}</span>
+            </div>
+            <form onSubmit={savePermission} autoComplete="off" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label className="form-label">Permission <span className="form-required">*</span></label>
+                <select className="form-control" required
+                  value={editPermValue}
+                  onChange={e => setEditPermValue(e.target.value)}>
+                  <option value="VIEW_ONLY">Consultation seule (VIEW_ONLY)</option>
+                  <option value="VIEW_AND_EDIT">Consultation et Modification (VIEW_AND_EDIT)</option>
+                </select>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '8px' }}>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setEditPermModalOpen(false); setEditPermTarget(null) }}>Annuler</button>
+                <button type="submit" className="btn btn-primary" disabled={editPermLoading} style={{ opacity: editPermLoading ? 0.7 : 1 }}>
+                  {editPermLoading ? <><span className="btn-spinner"></span>Enregistrement...</> : 'Enregistrer'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── Create User Modal ── */}
+      {createUserModalOpen && (
+        <div key="create-user-modal" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ background: 'var(--white)', borderRadius: 'var(--radius-lg)', padding: '32px', maxWidth: '480px', width: '92%', boxShadow: 'var(--shadow-lg)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--gray-900)' }}>Créer un Utilisateur</div>
+              <button onClick={() => { setCreateUserFormData({ fullName: '', email: '', password: '', permission: 'VIEW_ONLY' }); setCreateUserModalOpen(false) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gray-500)', fontSize: '1.4rem', lineHeight: 1 }}>×</button>
+            </div>
+            <form onSubmit={createUser} autoComplete="off" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label className="form-label">Nom complet <span className="form-required">*</span></label>
+                <input type="text" className="form-control" required placeholder="Ex: Mohamed Ahmed"
+                  value={createUserFormData.fullName}
+                  onChange={e => setCreateUserFormData({ ...createUserFormData, fullName: e.target.value })} />
+              </div>
+              <div>
+                <label className="form-label">Email <span className="form-required">*</span></label>
+                <input type="email" className="form-control" required placeholder="mohamed@organisation.mr"
+                  value={createUserFormData.email}
+                  onChange={e => setCreateUserFormData({ ...createUserFormData, email: e.target.value })} />
+              </div>
+              <div>
+                <label className="form-label">Mot de passe <span className="form-required">*</span></label>
+                <input type="password" className="form-control" required placeholder="Minimum 8 caractères" autoComplete="new-password"
+                  value={createUserFormData.password}
+                  onChange={e => setCreateUserFormData({ ...createUserFormData, password: e.target.value })} />
+              </div>
+              <div>
+                <label className="form-label">Permission <span className="form-required">*</span></label>
+                <select className="form-control" required
+                  value={createUserFormData.permission}
+                  onChange={e => setCreateUserFormData({ ...createUserFormData, permission: e.target.value })}>
+                  <option value="VIEW_ONLY">Consultation seule (VIEW_ONLY)</option>
+                  <option value="VIEW_AND_EDIT">Consultation et Modification (VIEW_AND_EDIT)</option>
+                </select>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '8px' }}>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setCreateUserFormData({ fullName: '', email: '', password: '', permission: 'VIEW_ONLY' }); setCreateUserModalOpen(false) }}>Annuler</button>
+                <button type="submit" className="btn btn-primary" disabled={createUserFormLoading} style={{ opacity: createUserFormLoading ? 0.7 : 1 }}>
+                  {createUserFormLoading ? <><span className="btn-spinner"></span>Création...</> : 'Créer le compte'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   )
 }

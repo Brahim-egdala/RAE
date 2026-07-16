@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.project.demo.auth.UnauthorizedException;
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.Organization;
 import com.project.demo.data.entity.User;
 import com.project.demo.data.repositories.ApplicationRepo;
@@ -44,7 +45,7 @@ public class OrganizationService {
 
 	@Transactional
 	public OrganizationResponse create(OrganizationRequest request, User currentUser) {
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			throw new UnauthorizedException("Seul un GLOBAL_ADMIN peut créer des organisations");
 		}
 		if (organizationRepository.existsByName(request.name())) {
@@ -62,7 +63,7 @@ public class OrganizationService {
 
 	@Transactional
 	public OrganizationResponse update(Long id, OrganizationRequest request, User currentUser) {
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			throw new UnauthorizedException("Seul un GLOBAL_ADMIN peut modifier des organisations");
 		}
 		Organization organization = organizationRepository.findById(id)
@@ -80,7 +81,7 @@ public class OrganizationService {
 
 	@Transactional
 	public void activate(Long id, User currentUser) {
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			throw new UnauthorizedException("Seul un GLOBAL_ADMIN peut activer des organisations");
 		}
 		Organization organization = organizationRepository.findById(id)
@@ -91,7 +92,7 @@ public class OrganizationService {
 
 	@Transactional
 	public void deactivate(Long id, User currentUser) {
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			throw new UnauthorizedException("Seul un GLOBAL_ADMIN peut désactiver des organisations");
 		}
 		Organization organization = organizationRepository.findById(id)
@@ -102,7 +103,7 @@ public class OrganizationService {
 
 	@Transactional
 	public void delete(Long id, User currentUser) {
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			throw new UnauthorizedException("Seul un GLOBAL_ADMIN peut supprimer des organisations");
 		}
 		if (!organizationRepository.existsById(id)) {

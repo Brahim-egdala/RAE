@@ -5,19 +5,18 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.project.demo.auth.AuthSession;
-import com.project.demo.auth.UnauthorizedException;
+import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.User;
 import com.project.demo.dto.OrganizationListResponse;
 import com.project.demo.dto.OrganizationRequest;
@@ -32,21 +31,18 @@ import jakarta.validation.Valid;
 public class OrganizationController {
 
 	private final OrganizationService organizationService;
-	private final AuthSession authSession;
 
-	public OrganizationController(OrganizationService organizationService, AuthSession authSession) {
+	public OrganizationController(OrganizationService organizationService) {
 		this.organizationService = organizationService;
-		this.authSession = authSession;
 	}
 
 	@GetMapping
 	public ResponseEntity<OrganizationListResponse> findAll(
-			@RequestHeader("X-Auth-Token") String token,
 			@RequestParam(required = false) Integer page,
 			@RequestParam(required = false) Integer size,
 			@RequestParam(required = false) String sort) {
-		User currentUser = authSession.getUser(token);
-		if ("GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		User currentUser = UserContext.currentUser();
+		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			if (page != null && size != null) {
 				Page<OrganizationResponse> result = organizationService.findAll(createPageRequest(page, size, sort));
 				return ResponseEntity.ok(new OrganizationListResponse(true, result.getContent(), page, size, result.getTotalElements(), result.getTotalPages()));
@@ -65,12 +61,11 @@ public class OrganizationController {
 	@GetMapping("/search")
 	public ResponseEntity<OrganizationListResponse> search(
 			@RequestParam String q,
-			@RequestHeader("X-Auth-Token") String token,
 			@RequestParam(required = false) Integer page,
 			@RequestParam(required = false) Integer size,
 			@RequestParam(required = false) String sort) {
-		User currentUser = authSession.getUser(token);
-		if (!"GLOBAL_ADMIN".equals(currentUser.getRole())) {
+		User currentUser = UserContext.currentUser();
+		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			Long orgId = currentUser.getOrganization() != null ? currentUser.getOrganization().getId() : null;
 			if (orgId == null) {
 				return ResponseEntity.ok(new OrganizationListResponse(true, java.util.List.of()));
@@ -94,31 +89,36 @@ public class OrganizationController {
 		return ResponseEntity.ok(organizationService.findById(id));
 	}
 
+	@PreAuthorize("hasRole('GLOBAL_ADMIN')")
 	@PostMapping
-	public ResponseEntity<OrganizationResponse> create(@Valid @RequestBody OrganizationRequest request, @RequestHeader("X-Auth-Token") String token) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(organizationService.create(request, authSession.getUser(token)));
+	public ResponseEntity<OrganizationResponse> create(@Valid @RequestBody OrganizationRequest request) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(organizationService.create(request, UserContext.currentUser()));
 	}
 
+	@PreAuthorize("hasRole('GLOBAL_ADMIN')")
 	@PutMapping("/{id}")
-	public ResponseEntity<OrganizationResponse> update(@PathVariable Long id, @Valid @RequestBody OrganizationRequest request, @RequestHeader("X-Auth-Token") String token) {
-		return ResponseEntity.ok(organizationService.update(id, request, authSession.getUser(token)));
+	public ResponseEntity<OrganizationResponse> update(@PathVariable Long id, @Valid @RequestBody OrganizationRequest request) {
+		return ResponseEntity.ok(organizationService.update(id, request, UserContext.currentUser()));
 	}
 
+	@PreAuthorize("hasRole('GLOBAL_ADMIN')")
 	@PutMapping("/{id}/activate")
-	public ResponseEntity<SimpleResponse> activate(@PathVariable Long id, @RequestHeader("X-Auth-Token") String token) {
-		organizationService.activate(id, authSession.getUser(token));
+	public ResponseEntity<SimpleResponse> activate(@PathVariable Long id) {
+		organizationService.activate(id, UserContext.currentUser());
 		return ResponseEntity.ok(SimpleResponse.ok("Organisation activée avec succès"));
 	}
 
+	@PreAuthorize("hasRole('GLOBAL_ADMIN')")
 	@PutMapping("/{id}/deactivate")
-	public ResponseEntity<SimpleResponse> deactivate(@PathVariable Long id, @RequestHeader("X-Auth-Token") String token) {
-		organizationService.deactivate(id, authSession.getUser(token));
+	public ResponseEntity<SimpleResponse> deactivate(@PathVariable Long id) {
+		organizationService.deactivate(id, UserContext.currentUser());
 		return ResponseEntity.ok(SimpleResponse.ok("Organisation désactivée avec succès"));
 	}
 
+	@PreAuthorize("hasRole('GLOBAL_ADMIN')")
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> delete(@PathVariable Long id, @RequestHeader("X-Auth-Token") String token) {
-		organizationService.delete(id, authSession.getUser(token));
+	public ResponseEntity<Void> delete(@PathVariable Long id) {
+		organizationService.delete(id, UserContext.currentUser());
 		return ResponseEntity.noContent().build();
 	}
 

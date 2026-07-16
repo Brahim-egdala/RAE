@@ -42,19 +42,19 @@ public class User {
 	@Column(nullable = false, unique = true)
 	private String email;
 
-	@NotBlank
-	@Size(min = 8, max = 255)
-	@Column(nullable = false)
+	@Size(max = 255)
 	private String password;
 
-	@NotBlank
-	@Size(max = 50)
-	@Column(nullable = false)
-	private String role;
+	@Column(name = "keycloak_id", unique = true)
+	private String keycloakId;
 
 	@Size(max = 255)
 	@Column(name = "permission")
 	private String permission;
+
+	@Size(max = 50)
+	@Column(name = "role")
+	private String role;
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "organization_id")

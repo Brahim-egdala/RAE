@@ -57,6 +57,15 @@ function GererOrganisationsPage() {
   const [allApps, setAllApps] = useState([])
   const [filterKeyword, setFilterKeyword] = useState('')
   const [view, setView] = useState('list') // 'list' | 'detail' | 'form'
+
+  /* ── Org Admin creation ── */
+  const [orgAdminModalOpen, setOrgAdminModalOpen] = useState(false)
+  const [orgAdminFormData, setOrgAdminFormData] = useState({ fullName: '', email: '', password: '', organizationId: '' })
+  const [orgAdminFormLoading, setOrgAdminFormLoading] = useState(false)
+  const [orgAdmins, setOrgAdmins] = useState([])
+  const [orgAdminsFilter, setOrgAdminsFilter] = useState('')
+
+  /* ── selected org for detail view ── */
   const [selectedOrg, setSelectedOrg] = useState(null)
 
   /* Form state */
@@ -83,13 +92,13 @@ function GererOrganisationsPage() {
       navigate('/react/login')
     }
     loadOrganizations()
+    loadOrgAdmins()
   }, [])
 
   const loadOrganizations = () => {
     apiFetch('/api/organizations')
       .then(r => r.json())
       .then(res => {
-        // Robust handling of wrapped object or array responses
         const orgs = Array.isArray(res) ? res : (res && Array.isArray(res.organizations) ? res.organizations : [])
         apiFetch('/api/applications')
           .then(r => r.json())
@@ -116,7 +125,6 @@ function GererOrganisationsPage() {
             setAllOrgs(Object.values(orgMap))
           })
           .catch(() => {
-            // Fallback: load only orgs if applications API fails
             const orgMap = {}
             orgs.forEach(org => {
               orgMap[org.id] = {
@@ -135,9 +143,64 @@ function GererOrganisationsPage() {
       })
   }
 
+  const loadOrgAdmins = () => {
+    apiFetch('/api/users')
+      .then(r => r.json())
+      .then(d => {
+        let users = []
+        if (d.success) users = (d.users || []).map(transformUser)
+        else if (Array.isArray(d)) users = d.map(transformUser)
+        const admins = users.filter(u => (u.role || '').toUpperCase() === 'ORGANIZATION_ADMIN')
+        apiFetch('/api/organizations').then(r => r.json()).then(res => {
+          const orgs = Array.isArray(res) ? res : (res && Array.isArray(res.organizations) ? res.organizations : [])
+          const orgMap = {}
+          orgs.forEach(o => { orgMap[o.id] = o.name })
+          admins.forEach(u => {
+            if (u.organization && u.organization.id && orgMap[u.organization.id]) {
+              u.organization.name = orgMap[u.organization.id]
+            }
+          })
+          setOrgAdmins([...admins])
+        }).catch(() => setOrgAdmins(admins))
+      })
+      .catch(() => {})
+  }
+
+  const createOrgAdmin = async (e) => {
+    e.preventDefault()
+    if (!orgAdminFormData.organizationId) { showToast('Veuillez sélectionner une organisation.', 'error'); return }
+    setOrgAdminFormLoading(true)
+    try {
+      const payload = {
+        fullName: orgAdminFormData.fullName,
+        email: orgAdminFormData.email,
+        password: orgAdminFormData.password,
+        role: 'ORGANIZATION_ADMIN',
+        organizationId: parseInt(orgAdminFormData.organizationId, 10)
+      }
+      const res = await apiFetch('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      if (res.ok) {
+        showToast('Admin d\'organisation créé avec succès !')
+        setOrgAdminModalOpen(false)
+        setOrgAdminFormData({ fullName: '', email: '', password: '', organizationId: '' })
+        loadOrgAdmins()
+      } else {
+        try { const d = await res.json(); showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error') } catch { showToast('Erreur serveur.', 'error') }
+      }
+    } catch { showToast('Erreur serveur.', 'error') }
+    setOrgAdminFormLoading(false)
+  }
+
   const filteredOrgs = allOrgs.filter(o =>
     !filterKeyword || o.name.toLowerCase().includes(filterKeyword.toLowerCase()) || o.description.toLowerCase().includes(filterKeyword.toLowerCase())
   )
+
+  const filteredOrgAdmins = orgAdmins.filter(u => {
+    const name = u.fullName || u.full_name || ''
+    return !orgAdminsFilter ||
+      name.toLowerCase().includes(orgAdminsFilter.toLowerCase()) ||
+      (u.email || '').toLowerCase().includes(orgAdminsFilter.toLowerCase())
+  })
 
   const showOrgDetail = (orgId) => {
     const org = allOrgs.find(o => o.id === orgId)
@@ -222,10 +285,10 @@ function GererOrganisationsPage() {
   const handleLogout = async () => {
     openConfirm('Déconnexion', 'Voulez-vous vraiment vous déconnecter ?', async () => {
       closeConfirm()
-      try { await apiFetch('/api/auth/logout', { method: 'POST' }) } catch {}
       clearAuthToken()
       localStorage.removeItem('authUser')
-      navigate('/react/login')
+      const { logout } = await import('../utils/auth.js')
+      logout()
     })
   }
 
@@ -329,9 +392,14 @@ function GererOrganisationsPage() {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     {isGlobalAdmin && (
-                      <button onClick={() => openForm()} className="btn btn-primary">
-                        + Nouvelle Organisation
-                      </button>
+                      <>
+                        <button onClick={() => { setOrgAdminFormData({ fullName: '', email: '', password: '', organizationId: '' }); setOrgAdminModalOpen(true) }} className="btn btn-outline">
+                          + Créer un Admin
+                        </button>
+                        <button onClick={() => openForm()} className="btn btn-primary">
+                          + Nouvelle Organisation
+                        </button>
+                      </>
                     )}
                     <span className="section-badge badge-gold">{allOrgs.length} organisation{allOrgs.length > 1 ? 's' : ''}</span>
                   </div>
@@ -402,6 +470,62 @@ function GererOrganisationsPage() {
                     )
                   })}
                 </div>
+
+                {/* ── ORG ADMIN LIST (visible only to GA) ── */}
+                {isGlobalAdmin && (
+                  <div style={{ marginTop: '32px' }}>
+                    <div className="section-header">
+                      <div>
+                        <div className="section-title">Admins d'Organisation</div>
+                        <div className="section-subtitle">Comptes administrateurs rattachés aux organisations.</div>
+                      </div>
+                      <span className="section-badge badge-blue">{orgAdmins.length} admin{orgAdmins.length > 1 ? 's' : ''}</span>
+                    </div>
+                    <div className="filters-bar">
+                      <input type="text" className="form-control" placeholder="Rechercher un admin par nom ou email..." value={orgAdminsFilter} onChange={e => setOrgAdminsFilter(e.target.value)} />
+                    </div>
+                    <div className="table-container">
+                      <table className="table">
+                        <thead>
+                          <tr>
+                            <th>ID</th>
+                            <th>Nom complet</th>
+                            <th>Email</th>
+                            <th>Organisation</th>
+                            <th style={{ textAlign: 'center' }}>Statut</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {orgAdmins.length === 0
+                            ? <tr><td colSpan="5" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>⏳ Chargement...</td></tr>
+                            : filteredOrgAdmins.length === 0
+                              ? <tr><td colSpan="5" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>Aucun admin trouvé.</td></tr>
+                              : filteredOrgAdmins.map(u => {
+                                const uName = u.fullName || u.full_name || '-'
+                                const uOrg = u.organization ? u.organization.name : '—'
+                                const ini = getInitials(uName)
+                                const isActive = u.active !== false
+                                return (
+                                  <tr key={u.id}>
+                                    <td style={{ color: 'var(--gray-500)', fontWeight: 600 }}>#{u.id || '-'}</td>
+                                    <td>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                        <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: isActive ? 'var(--green)' : 'var(--gray-400)', color: 'var(--white)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0 }}>{ini}</div>
+                                        <span style={{ fontWeight: 700, color: 'var(--gray-900)' }}>{uName}</span>
+                                      </div>
+                                    </td>
+                                    <td style={{ color: 'var(--gray-600)' }}>{u.email || '-'}</td>
+                                    <td style={{ color: 'var(--gray-600)', fontWeight: 500 }}>{uOrg}</td>
+                                    <td style={{ textAlign: 'center' }}><span className={`tag ${isActive ? 'tag-active' : 'tag-inactive'}`}>{isActive ? 'Actif' : 'Bloqué'}</span></td>
+                                  </tr>
+                                )
+                              })
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -509,6 +633,53 @@ function GererOrganisationsPage() {
           </main>
         </div>
       </div>
+
+      {/* ── Create Org Admin Modal ── */}
+      {orgAdminModalOpen && (
+        <div key="create-org-admin-modal" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ background: 'var(--white)', borderRadius: 'var(--radius-lg)', padding: '32px', maxWidth: '480px', width: '92%', boxShadow: 'var(--shadow-lg)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--gray-900)' }}>Créer un Admin d'Organisation</div>
+              <button onClick={() => { setOrgAdminFormData({ fullName: '', email: '', password: '', organizationId: '' }); setOrgAdminModalOpen(false) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--gray-500)', fontSize: '1.4rem', lineHeight: 1 }}>×</button>
+            </div>
+            <form onSubmit={createOrgAdmin} autoComplete="off" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label className="form-label">Nom complet <span className="form-required">*</span></label>
+                <input type="text" className="form-control" required placeholder="Ex: Ahmed Ould Mohamed"
+                  value={orgAdminFormData.fullName}
+                  onChange={e => setOrgAdminFormData({ ...orgAdminFormData, fullName: e.target.value })} />
+              </div>
+              <div>
+                <label className="form-label">Email <span className="form-required">*</span></label>
+                <input type="email" className="form-control" required placeholder="ahmed@organisation.mr"
+                  value={orgAdminFormData.email}
+                  onChange={e => setOrgAdminFormData({ ...orgAdminFormData, email: e.target.value })} />
+              </div>
+              <div>
+                <label className="form-label">Mot de passe <span className="form-required">*</span></label>
+                <input type="password" className="form-control" required placeholder="Minimum 8 caractères" autoComplete="new-password"
+                  value={orgAdminFormData.password}
+                  onChange={e => setOrgAdminFormData({ ...orgAdminFormData, password: e.target.value })} />
+              </div>
+              <div>
+                <label className="form-label">Organisation <span className="form-required">*</span></label>
+                <select className="form-control" required
+                  value={orgAdminFormData.organizationId}
+                  onChange={e => setOrgAdminFormData({ ...orgAdminFormData, organizationId: e.target.value })}>
+                  <option value="">— Sélectionner une organisation —</option>
+                  {allOrgs.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+                </select>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '8px' }}>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setOrgAdminFormData({ fullName: '', email: '', password: '', organizationId: '' }); setOrgAdminModalOpen(false) }}>Annuler</button>
+                <button type="submit" className="btn btn-primary" disabled={orgAdminFormLoading} style={{ opacity: orgAdminFormLoading ? 0.7 : 1 }}>
+                  {orgAdminFormLoading ? <><span className="btn-spinner"></span>Création...</> : 'Créer le compte'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   )
 }
