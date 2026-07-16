@@ -155,9 +155,6 @@ public class AuthFilter extends OncePerRequestFilter {
     }
 
     private boolean isPublic(String path, String method) {
-        if (path.equals("/api/auth/reset-password-request")) {
-            return true;
-        }
         if (path.equals("/api/contact") && method.equals("POST")) {
             return true;
         }

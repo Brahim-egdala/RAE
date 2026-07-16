@@ -24,9 +24,8 @@ function ProfileModal({ isOpen, user, onClose, onLogout }) {
         <div className="modal-email">{user.email || '-'}</div>
         <div className="modal-info-grid">
           <div className="modal-info-item"><label>Rôle</label><span>{user.role || '-'}</span></div>
-          <div className="modal-info-item"><label>Organisation</label><span>{user.organization ? user.organization.name : '-'}</span></div>
+          <div className="modal-info-item"><label>Organisation</label><span>{user._menuType === 'admin' ? 'RAE' : (user.organization ? user.organization.name : '-')}</span></div>
           <div className="modal-info-item full"><label>Description</label><span>{user.organization && user.organization.description ? user.organization.description : 'Aucune description'}</span></div>
-          <div className="modal-info-item"><label>ID</label><span>{user.id || '-'}</span></div>
           <div className="modal-info-item"><label>Email</label><span>{user.email || '-'}</span></div>
         </div>
         <button className="btn-logout" onClick={onLogout}>Déconnexion</button>

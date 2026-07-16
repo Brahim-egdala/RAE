@@ -148,6 +148,36 @@ public class KeycloakAdminService {
 		}
 	}
 
+	public void enableResetPassword() {
+		try {
+			String token = getAdminToken();
+			String realmJson = httpClient.send(
+				HttpRequest.newBuilder()
+					.uri(URI.create(keycloakUrl + "/admin/realms/" + realm))
+					.header("Authorization", "Bearer " + token)
+					.GET()
+					.build(),
+				HttpResponse.BodyHandlers.ofString()
+			).body();
+			@SuppressWarnings("unchecked")
+			Map<String, Object> realmConfig = objectMapper.readValue(realmJson, Map.class);
+			realmConfig.put("resetPasswordAllowed", true);
+			String updatedJson = objectMapper.writeValueAsString(realmConfig);
+			HttpRequest request = HttpRequest.newBuilder()
+				.uri(URI.create(keycloakUrl + "/admin/realms/" + realm))
+				.header("Content-Type", "application/json")
+				.header("Authorization", "Bearer " + token)
+				.PUT(HttpRequest.BodyPublishers.ofString(updatedJson))
+				.build();
+			HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+			if (response.statusCode() != 204) {
+				throw new RuntimeException("Échec de configuration du realm: " + response.statusCode() + " " + response.body());
+			}
+		} catch (Exception e) {
+			throw new RuntimeException("Erreur lors de la configuration du realm: " + e.getMessage(), e);
+		}
+	}
+
 	public void deleteUser(String keycloakId) {
 		try {
 			String token = getAdminToken();

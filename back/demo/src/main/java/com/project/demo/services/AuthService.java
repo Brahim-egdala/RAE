@@ -132,11 +132,6 @@ public class AuthService {
 			.orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable avec l'identifiant : " + id));
 	}
 
-	@Transactional
-	public void resetPassword(String email) {
-		notificationService.createNotification(0L, "Demande de réinitialisation de mot de passe pour : " + email, email);
-	}
-
 	private UserResponse toUserResponse(User user) {
 		return new UserResponse(
 			user.getId(),

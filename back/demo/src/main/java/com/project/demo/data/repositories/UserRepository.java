@@ -25,6 +25,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 	boolean existsByEmail(String email);
 
+	boolean existsByRoleAndOrganizationId(String role, Long organizationId);
+
 	List<User> findByOrganizationId(Long organizationId);
 
 	@EntityGraph(attributePaths = {"organization"})

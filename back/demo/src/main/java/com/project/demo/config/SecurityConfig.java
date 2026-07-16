@@ -48,7 +48,6 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/register").permitAll()
-                .requestMatchers("/api/auth/reset-password-request").permitAll()
                 .requestMatchers("/api/contact").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/organizations/*").permitAll()
                 .requestMatchers("/uploads/**").permitAll()

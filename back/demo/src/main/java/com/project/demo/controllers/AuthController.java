@@ -13,7 +13,6 @@ import com.project.demo.auth.UserContext;
 import com.project.demo.data.entity.User;
 import com.project.demo.dto.AdminChangePasswordRequest;
 import com.project.demo.dto.AdminResetExecuteRequest;
-import com.project.demo.dto.ResetPasswordRequest;
 import com.project.demo.dto.SimpleResponse;
 import com.project.demo.dto.UserResponse;
 import com.project.demo.services.AuthService;
@@ -114,9 +113,4 @@ public class AuthController {
 		return ResponseEntity.ok(authService.findById(id));
 	}
 
-	@PostMapping("/reset-password-request")
-	public ResponseEntity<SimpleResponse> resetPasswordRequest(@Valid @RequestBody ResetPasswordRequest request) {
-		authService.resetPassword(request.email());
-		return ResponseEntity.ok(SimpleResponse.ok("Si cet email existe, un lien de réinitialisation a été envoyé."));
-	}
 }
