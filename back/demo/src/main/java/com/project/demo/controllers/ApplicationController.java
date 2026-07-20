@@ -50,7 +50,6 @@ public class ApplicationController {
         return new ApplicationListResponse(true, result.getContent(), page, size, result.getTotalElements(), result.getTotalPages());
     }
 
-    @PreAuthorize("hasRole('GLOBAL_ADMIN')")
     @GetMapping("/all")
     public ApplicationListResponse getAllApplications() {
         return new ApplicationListResponse(true, applicationServices.getAllApplications());

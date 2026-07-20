@@ -369,7 +369,7 @@ function DashboardPage() {
   const [togglingUserId, setTogglingUserId] = useState(null)
 
   /* ── Contact Form ── */
-  const [contactFormData, setContactFormData] = useState({ senderName: '', recipientEmail: '', message: '' })
+  const [contactFormData, setContactFormData] = useState({ message: '' })
 
   /* ── Notifications ── */
   const [notifFilter, setNotifFilter] = useState('all')
@@ -1195,22 +1195,15 @@ function DashboardPage() {
   /* ══════════════════════════════════════════════
      CONTACT FORM
   ══════════════════════════════════════════════ */
-  /* auto-fill sender name from authUser */
-  useEffect(() => {
-    if (authUser?.fullName) {
-      setContactFormData(prev => ({ ...prev, senderName: authUser.fullName }))
-    }
-  }, [authUser])
-
   const submitContactForm = async (e) => {
     e.preventDefault()
-    const { senderName, recipientEmail, message } = contactFormData
-    if (!senderName || !recipientEmail || !message) { showToast('Veuillez remplir tous les champs obligatoires.', 'error'); return }
+    const message = contactFormData.message
+    if (!message) { showToast('Veuillez remplir le message.', 'error'); return }
     setContactFormLoading(true)
     try {
-      const res = await apiFetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senderName, recipientEmail, message }) })
+      const res = await apiFetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message }) })
       const d = await res.json()
-      if (d.success) { showToast('Your request has been sent successfully and will be processed shortly.'); setContactFormData({ senderName: authUser?.fullName || '', recipientEmail: '', message: '' }) }
+      if (d.success) { showToast('Your request has been sent successfully and will be processed shortly.'); setContactFormData({ message: '' }) }
       else showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error')
     } catch { showToast('Erreur serveur.', 'error') }
     setContactFormLoading(false)
@@ -1377,7 +1370,6 @@ function DashboardPage() {
       { id: 'organizations', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4', label: 'ORGANISATIONS' },
       { id: 'manage-applications', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4', label: 'GÉRER LES APPLICATIONS' },
       { id: 'manage-org-admins', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z', label: 'GESTION ADMINS' },
-      { id: 'contact', icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z', label: 'CONTACT' },
       { id: 'notifications', icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9', label: 'NOTIFICATIONS' },
       { id: 'messages', icon: 'M22 12c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2s10 4.477 10 10z M8 9h8M8 13h6M8 17h4', label: 'MESSAGES' }
     ]
@@ -1394,7 +1386,6 @@ function DashboardPage() {
     menuItems = [
       { id: 'dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', label: 'TABLEAU DE BORD' },
       { id: 'applications', icon: 'M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z', label: 'APPLICATIONS' },
-      { id: 'contact', icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z', label: 'CONTACT' },
       { id: 'notifications', icon: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9', label: 'NOTIFICATIONS' },
       { id: 'messages', icon: 'M22 12c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2s10 4.477 10 10z M8 9h8M8 13h6M8 17h4', label: 'MESSAGES' }
     ]
@@ -3020,18 +3011,6 @@ function DashboardPage() {
                 <div style={{ flex: 2 }}>
                   <div className="card" style={{ padding: '28px' }}>
                     <form id="dashboard-contact-form" onSubmit={submitContactForm}>
-                      <div className="form-group">
-                        <label className="form-label">Votre nom <span className="form-required">*</span></label>
-                        <input type="text" className="form-control" required placeholder="Votre nom complet"
-                          value={contactFormData.senderName}
-                          onChange={e => setContactFormData({ ...contactFormData, senderName: e.target.value })} />
-                      </div>
-                      <div className="form-group">
-                        <label className="form-label">Email du destinataire <span className="form-required">*</span></label>
-                        <input type="email" className="form-control" required placeholder="destinataire@exemple.com"
-                          value={contactFormData.recipientEmail}
-                          onChange={e => setContactFormData({ ...contactFormData, recipientEmail: e.target.value })} />
-                      </div>
                       <div className="form-group">
                         <label className="form-label">Message <span className="form-required">*</span></label>
                         <textarea className="form-control" required rows="6" placeholder="Écrivez votre message ici..."

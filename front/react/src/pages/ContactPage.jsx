@@ -7,8 +7,7 @@ import { logoUrl } from '../utils/assets.js'
 
 function ContactPage() {
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
-  const [observation, setObservation] = useState('')
+  const [message, setMessage] = useState('')
   const [formLoading, setFormLoading] = useState(false)
 
   const handleSubmit = async (e) => {
@@ -18,13 +17,12 @@ function ContactPage() {
       const res = await apiFetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ senderName: email, recipientEmail: email, message: observation })
+        body: JSON.stringify({ message })
       })
       const d = await res.json()
       if (d.success) {
         alert('Your request has been sent successfully and will be processed shortly.')
-        setEmail('')
-        setObservation('')
+        setMessage('')
       } else {
         alert('Erreur: ' + (d.message || 'Échec de l\'envoi.'))
       }
@@ -51,34 +49,17 @@ function ContactPage() {
           </p>
           <form onSubmit={handleSubmit}>
             <div className="form-group">
-              <label className="form-label" htmlFor="id_email">
-                Mail <span className="form-required">*</span>
-              </label>
-              <input
-                type="email"
-                name="email"
-                id="id_email"
-                className="form-control"
-                autoComplete="email"
-                maxLength={256}
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="votre.email@exemple.com"
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label" htmlFor="observation">
-                Observation <span className="form-required">*</span>
+              <label className="form-label" htmlFor="message">
+                Message <span className="form-required">*</span>
               </label>
               <textarea
-                name="observation"
-                id="observation"
+                name="message"
+                id="message"
                 className="form-control"
                 rows={6}
                 required
-                value={observation}
-                onChange={(e) => setObservation(e.target.value)}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
                 placeholder="Écrivez votre message ici..."
               ></textarea>
             </div>

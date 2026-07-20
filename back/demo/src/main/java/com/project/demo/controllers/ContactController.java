@@ -1,5 +1,7 @@
 package com.project.demo.controllers;
 
+import java.time.Instant;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -7,13 +9,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
-import com.project.demo.data.entity.User;
 import com.project.demo.dto.ContactRequest;
 import com.project.demo.dto.SimpleResponse;
 import com.project.demo.services.ContactService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 @RestController
@@ -21,34 +25,55 @@ import jakarta.validation.Valid;
 public class ContactController {
 
     private final ContactService contactService;
+    private final JwtDecoder jwtDecoder;
 
-    public ContactController(ContactService contactService) {
+    public ContactController(ContactService contactService, JwtDecoder jwtDecoder) {
         this.contactService = contactService;
+        this.jwtDecoder = jwtDecoder;
     }
 
     @PostMapping("/contact")
-    public ResponseEntity<SimpleResponse> contact(@Valid @RequestBody ContactRequest request) {
+    public ResponseEntity<SimpleResponse> contact(@Valid @RequestBody ContactRequest request,
+            HttpServletRequest httpRequest) {
         try {
-            String senderEmail = request.recipientEmail();
+            String senderEmail = "";
+            String senderName = "";
+
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth instanceof JwtAuthenticationToken jwtAuth) {
-                String email = jwtAuth.getToken().getClaimAsString("email");
-                if (email == null || email.isBlank()) {
-                    email = jwtAuth.getToken().getClaimAsString("preferred_username");
-                }
-                if (email != null && !email.isBlank()) {
-                    senderEmail = email;
+                senderEmail = extractEmail(jwtAuth.getToken());
+                senderName = extractName(jwtAuth.getToken());
+            } else {
+                String authHeader = httpRequest.getHeader("Authorization");
+                if (authHeader != null && authHeader.startsWith("Bearer ")) {
+                    try {
+                        Jwt jwt = jwtDecoder.decode(authHeader.substring(7));
+                        if (jwt.getExpiresAt() == null || Instant.now().isBefore(jwt.getExpiresAt())) {
+                            senderEmail = extractEmail(jwt);
+                            senderName = extractName(jwt);
+                        }
+                    } catch (Exception ignored) {
+                    }
                 }
             }
-            contactService.processContact(
-                request.senderName(),
-                senderEmail,
-                request.recipientEmail(),
-                request.message()
-            );
+
+            contactService.sendContactToGlobalAdmin(senderName, senderEmail, request.message());
             return ResponseEntity.ok(SimpleResponse.ok("Message envoyé avec succès"));
         } catch (Exception e) {
             return ResponseEntity.ok(SimpleResponse.error("Erreur lors de l'envoi"));
         }
+    }
+
+    private String extractEmail(Jwt jwt) {
+        String email = jwt.getClaimAsString("email");
+        if (email == null || email.isBlank()) {
+            email = jwt.getClaimAsString("preferred_username");
+        }
+        return email != null ? email : "";
+    }
+
+    private String extractName(Jwt jwt) {
+        String name = jwt.getClaimAsString("name");
+        return name != null ? name : "";
     }
 }
