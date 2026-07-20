@@ -74,7 +74,13 @@ public class NotificationController {
 	public ResponseEntity<?> markRead(@PathVariable Long id) {
 		User user = UserContext.currentUser();
 		Notification notification = notificationService.findById(id);
-		if (!UserContext.hasRole("GLOBAL_ADMIN")) {
+		Long recipientId = notification.getRecipientId();
+		if (recipientId != null) {
+			if (!recipientId.equals(user.getId())) {
+				return ResponseEntity.status(HttpStatus.FORBIDDEN)
+					.body(SimpleResponse.error("Accès refusé"));
+			}
+		} else if (!UserContext.hasRole("GLOBAL_ADMIN")) {
 			Long orgId = resolveOrgId(user);
 			if (!notification.getOrganizationId().equals(orgId)) {
 				return ResponseEntity.status(HttpStatus.FORBIDDEN)

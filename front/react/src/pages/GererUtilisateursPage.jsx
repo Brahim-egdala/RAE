@@ -267,7 +267,7 @@ function GererUtilisateursPage() {
               <div className="topbar-avatar">{userInitials}</div>
               <div className="topbar-user-info">
                 <span className="topbar-user-name">{userFullName || '-'}</span>
-                <span className="topbar-user-role">{authUser.role || '-'} • {orgName || 'Admin'}</span>
+                <span className="topbar-user-role">{authUser.role || '-'}{authUser._menuType !== 'admin' ? <span> • {orgName || 'Admin'}</span> : null}</span>
               </div>
             </div>
             <div className="topbar-chevron" onClick={() => setProfileOpen(true)}>

@@ -50,12 +50,12 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public List<Notification> getNotificationsByOrg(Long organizationId) {
-        return notificationRepository.findByOrganizationIdOrderByCreatedAtDesc(organizationId);
+        return notificationRepository.findByOrganizationIdAndRecipientIdIsNullOrderByCreatedAtDesc(organizationId);
     }
 
     @Transactional(readOnly = true)
     public List<Notification> getNotificationsByOrg(Long organizationId, int page, int size) {
-        List<Notification> all = notificationRepository.findByOrganizationIdOrderByCreatedAtDesc(organizationId);
+        List<Notification> all = notificationRepository.findByOrganizationIdAndRecipientIdIsNullOrderByCreatedAtDesc(organizationId);
         int start = page * size;
         int end = Math.min(start + size, all.size());
         return start < all.size() ? all.subList(start, end) : List.of();
@@ -63,7 +63,7 @@ public class NotificationService {
 
     @Transactional(readOnly = true)
     public long countUnreadByOrg(Long organizationId) {
-        return notificationRepository.countByOrganizationIdAndReadFalse(organizationId);
+        return notificationRepository.countByOrganizationIdAndRecipientIdIsNullAndReadFalse(organizationId);
     }
 
     @Transactional(readOnly = true)
