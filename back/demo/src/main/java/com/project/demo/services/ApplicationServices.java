@@ -202,6 +202,11 @@ public class ApplicationServices {
 		Application application = applicationRepo.findById(id)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application introuvable"));
 
+		if (dependencyRepository.existsByTargetApplicationId(id)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT,
+				"Cette application ne peut pas être supprimée car elle est requise par une autre application.");
+		}
+
 		String logoUrl = application.getLogoUrl();
 
 		if (UserContext.hasRole("GLOBAL_ADMIN")) {

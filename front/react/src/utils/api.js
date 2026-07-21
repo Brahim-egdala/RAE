@@ -1,4 +1,4 @@
-import { getAccessToken } from './auth.js'
+import { getAccessToken, logout } from './auth.js'
 
 export const AUTH_TOKEN_KEY = 'authToken'
 
@@ -28,6 +28,7 @@ export async function apiFetch(url, options = {}) {
   if (res.status === 401 || res.status === 403) {
     clearAuthToken()
     localStorage.removeItem('authUser')
+    try { logout() } catch {}
     window.location.href = '/react/login'
     throw new Error('Session expirée')
   }

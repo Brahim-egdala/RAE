@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -27,6 +29,8 @@ import jakarta.servlet.http.HttpServletResponse;
 
 @Component
 public class AuthFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthFilter.class);
 
     private final UserRepository userRepository;
     private JwtDecoder jwtDecoder;
@@ -127,9 +131,10 @@ public class AuthFilter extends OncePerRequestFilter {
             userRepository.save(user);
         }
         if (!user.isActive()) {
+            log.warn("Blocked request from deactivated user: {}", email);
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setContentType("application/json");
-            response.getWriter().write("{\"error\":\"Your account has been blocked.\"}");
+            response.getWriter().write("{\"error\":\"Votre compte a été suspendu. Veuillez contacter l'administrateur.\",\"error_code\":\"ACCOUNT_SUSPENDED\"}");
             return;
         }
         if (user.getOrganization() != null && !user.getOrganization().isActive()) {

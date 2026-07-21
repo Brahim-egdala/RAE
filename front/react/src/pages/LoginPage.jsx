@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PublicNavbar from '../components/PublicNavbar.jsx'
 import PublicFooter from '../components/PublicFooter.jsx'
-import { initKeycloak, getKeycloak, login } from '../utils/auth.js'
+import { initKeycloak, getKeycloak, login, logout } from '../utils/auth.js'
 import { transformUser, setAuthToken } from '../utils/api.js'
 import { logoUrl } from '../utils/assets.js'
 
@@ -24,7 +24,15 @@ function LoginPage() {
       })
       if (!res.ok) {
         const text = await res.text()
-        setError(text.includes('Utilisateur introuvable') ? 'Aucun compte associé à cet email. Contactez un administrateur.' : 'Erreur de connexion')
+        if (text.includes('ACCOUNT_SUSPENDED')) {
+          setError('Votre compte a été suspendu. Veuillez contacter l\'administrateur.')
+          try { logout() } catch {}
+          return
+        } else if (text.includes('Utilisateur introuvable')) {
+          setError('Aucun compte associé à cet email. Contactez un administrateur.')
+        } else {
+          setError('Erreur de connexion')
+        }
         setLoading(false)
         return
       }

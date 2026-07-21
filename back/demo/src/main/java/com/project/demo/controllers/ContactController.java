@@ -36,24 +36,31 @@ public class ContactController {
     public ResponseEntity<SimpleResponse> contact(@Valid @RequestBody ContactRequest request,
             HttpServletRequest httpRequest) {
         try {
-            String senderEmail = "";
+            String senderEmail = request.email();
             String senderName = "";
 
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            if (auth instanceof JwtAuthenticationToken jwtAuth) {
-                senderEmail = extractEmail(jwtAuth.getToken());
-                senderName = extractName(jwtAuth.getToken());
-            } else {
-                String authHeader = httpRequest.getHeader("Authorization");
-                if (authHeader != null && authHeader.startsWith("Bearer ")) {
-                    try {
-                        Jwt jwt = jwtDecoder.decode(authHeader.substring(7));
-                        if (jwt.getExpiresAt() == null || Instant.now().isBefore(jwt.getExpiresAt())) {
-                            senderEmail = extractEmail(jwt);
-                            senderName = extractName(jwt);
+            if (senderEmail == null || senderEmail.isBlank()) {
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                if (auth instanceof JwtAuthenticationToken jwtAuth) {
+                    senderEmail = extractEmail(jwtAuth.getToken());
+                    senderName = extractName(jwtAuth.getToken());
+                } else {
+                    String authHeader = httpRequest.getHeader("Authorization");
+                    if (authHeader != null && authHeader.startsWith("Bearer ")) {
+                        try {
+                            Jwt jwt = jwtDecoder.decode(authHeader.substring(7));
+                            if (jwt.getExpiresAt() == null || Instant.now().isBefore(jwt.getExpiresAt())) {
+                                senderEmail = extractEmail(jwt);
+                                senderName = extractName(jwt);
+                            }
+                        } catch (Exception ignored) {
                         }
-                    } catch (Exception ignored) {
                     }
+                }
+            } else {
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                if (auth instanceof JwtAuthenticationToken jwtAuth) {
+                    senderName = extractName(jwtAuth.getToken());
                 }
             }
 

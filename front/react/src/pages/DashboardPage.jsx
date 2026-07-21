@@ -169,8 +169,9 @@ function Toast({ msg, type, onClose }) {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   Dependency graph – visual directed graph with circular
-   logo nodes, SVG arrows, and relationship type labels.
+   Dependency graph – radial layout with selected app at
+   center, related apps on a circle, directed SVG arrows,
+   and relationship type labels.
 ───────────────────────────────────────────────────────────── */
 function DependencyGraph({ currentApp, apps, dependencies }) {
   const [expandedDescs, setExpandedDescs] = React.useState({})
@@ -199,47 +200,88 @@ function DependencyGraph({ currentApp, apps, dependencies }) {
     setExpandedDescs(prev => ({ ...prev, [edgeId]: !prev[edgeId] }))
   }
 
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '32px', padding: '20px 8px', minHeight: '200px' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-        <div style={{ width: '66px', height: '66px', borderRadius: '50%', overflow: 'hidden', border: '3px solid var(--green)', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <AppLogo src={currentApp.logoUrl} alt={currentApp.name} size={62} style={{ borderRadius: '50%', border: 'none' }} />
-        </div>
-        <span style={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--green)', textAlign: 'center', maxWidth: '74px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentApp.name}</span>
-      </div>
+  const n = relatedData.length
+  const svgSize = 500
+  const cx = svgSize / 2
+  const cy = svgSize / 2
+  const orbitR = 170
+  const centerGap = 35
+  const relatedGap = 30
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', flexShrink: 0 }}>
-        {relatedData.map(({ edge, relatedApp }, idx) => {
-          const edgeKey = edge.id || `${edge.sourceApplicationId}-${edge.targetApplicationId}`
-          const isExpanded = expandedDescs[edgeKey]
-          const descLong = edge.description && edge.description.length > 28
-          return (
-            <div key={edgeKey} style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-              <svg width="110" height="48" viewBox="0 0 110 48" style={{ flexShrink: 0, overflow: 'visible' }}>
-                <defs>
-                  <marker id={`arrDep${idx}`} markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
-                    <polygon points="0 0, 10 3.5, 0 7" fill="#999" />
-                  </marker>
-                </defs>
-                <line x1="4" y1="22" x2="100" y2="22" stroke="#999" strokeWidth="2" markerEnd={`url(#arrDep${idx})`} />
-                <text x="52" y="12" textAnchor="middle" fill="#666" fontSize="10" fontWeight="700" style={{ textTransform: 'uppercase', letterSpacing: '0.3px' }}>
-                  {edge.relationshipType || 'dépend'}
+  const positioned = relatedData.map((item, i) => {
+    const angle = (2 * Math.PI * i) / n - Math.PI / 2
+    const x = Math.round(cx + orbitR * Math.cos(angle))
+    const y = Math.round(cy + orbitR * Math.sin(angle))
+    const edgeKey = item.edge.id || `${item.edge.sourceApplicationId}-${item.edge.targetApplicationId}`
+    return { ...item, angle, x, y, edgeKey }
+  })
+
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 8px', minHeight: '200px' }}>
+      <div style={{ position: 'relative', width: '500px', height: '500px' }}>
+        <svg width="500" height="500" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+          <defs>
+            <marker id="arrRad" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto">
+              <polygon points="0 0, 10 3.5, 0 7" fill="#999" />
+            </marker>
+          </defs>
+          {positioned.map(item => {
+            const dx = item.x - cx
+            const dy = item.y - cy
+            const dist = Math.sqrt(dx * dx + dy * dy)
+            const ux = dx / dist
+            const uy = dy / dist
+
+            const x1 = cx + ux * centerGap
+            const y1 = cy + uy * centerGap
+            const x2 = item.x - ux * relatedGap
+            const y2 = item.y - uy * relatedGap
+            const mx = (x1 + x2) / 2
+            const my = (y1 + y2) / 2
+
+            const edgeKey = item.edgeKey
+            const isExpanded = expandedDescs[edgeKey]
+            const descLong = item.edge.description && item.edge.description.length > 28
+
+            return (
+              <g key={edgeKey} style={{ pointerEvents: 'auto' }}>
+                <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#ccc" strokeWidth="1.5" markerEnd="url(#arrRad)" />
+                <text x={mx} y={my - 5} textAnchor="middle" fill="#fff" stroke="#fff" strokeWidth="3" strokeLinejoin="round" paintOrder="stroke" fontSize="10" fontWeight="700" style={{ textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                  {item.edge.relationshipType || 'dépend'}
                 </text>
-                {edge.description ? (
-                  <text x="52" y="40" textAnchor="middle" fill={descLong ? '#555' : '#888'} fontSize="9" fontStyle="italic" style={{ cursor: descLong ? 'pointer' : 'default', textDecoration: descLong ? 'underline dotted' : 'none' }} onClick={descLong ? e => toggleDesc(edgeKey, e) : undefined}>
-                    {isExpanded ? edge.description : (descLong ? edge.description.slice(0, 27) + '…' : edge.description)}
-                  </text>
-                ) : null}
-              </svg>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                <div style={{ width: '56px', height: '56px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--gray-300)', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <AppLogo src={relatedApp.logoUrl} alt={relatedApp.name} size={52} style={{ borderRadius: '50%', border: 'none' }} />
-                </div>
-                <span style={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--gray-700)', textAlign: 'center', maxWidth: '64px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{relatedApp.name}</span>
-              </div>
+                <text x={mx} y={my - 5} textAnchor="middle" fill="#666" fontSize="10" fontWeight="700" style={{ textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                  {item.edge.relationshipType || 'dépend'}
+                </text>
+                {item.edge.description && (
+                  <>
+                    <text x={mx} y={my + 10} textAnchor="middle" fill="#fff" stroke="#fff" strokeWidth="2" strokeLinejoin="round" paintOrder="stroke" fontSize="9" fontStyle="italic" style={{ cursor: descLong ? 'pointer' : 'default', textDecoration: descLong ? 'underline dotted' : 'none' }} onClick={descLong ? e => toggleDesc(edgeKey, e) : undefined}>
+                      {isExpanded ? item.edge.description : (descLong ? item.edge.description.slice(0, 27) + '\u2026' : item.edge.description)}
+                    </text>
+                    <text x={mx} y={my + 10} textAnchor="middle" fill={descLong ? '#555' : '#888'} fontSize="9" fontStyle="italic" style={{ cursor: descLong ? 'pointer' : 'default', textDecoration: descLong ? 'underline dotted' : 'none' }} onClick={descLong ? e => toggleDesc(edgeKey, e) : undefined}>
+                      {isExpanded ? item.edge.description : (descLong ? item.edge.description.slice(0, 27) + '\u2026' : item.edge.description)}
+                    </text>
+                  </>
+                )}
+              </g>
+            )
+          })}
+        </svg>
+
+        <div style={{ position: 'absolute', left: cx - 33, top: cy - 33, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+          <div style={{ width: '66px', height: '66px', borderRadius: '50%', overflow: 'hidden', border: '3px solid var(--green)', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <AppLogo src={currentApp.logoUrl} alt={currentApp.name} size={62} style={{ borderRadius: '50%', border: 'none' }} />
+          </div>
+          <span style={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--green)', textAlign: 'center', maxWidth: '74px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentApp.name}</span>
+        </div>
+
+        {positioned.map(item => (
+          <div key={item.edgeKey} style={{ position: 'absolute', left: item.x - 28, top: item.y - 28, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+            <div style={{ width: '56px', height: '56px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--gray-300)', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <AppLogo src={item.relatedApp.logoUrl} alt={item.relatedApp.name} size={52} style={{ borderRadius: '50%', border: 'none' }} />
             </div>
-          )
-        })}
+            <span style={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--gray-700)', textAlign: 'center', maxWidth: '64px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.relatedApp.name}</span>
+          </div>
+        ))}
       </div>
     </div>
   )
@@ -310,6 +352,7 @@ function DashboardPage() {
 
   /* ── Search ── */
   const [searchQuery, setSearchQuery] = useState('')
+  const searchQueryRef = useRef('')
   const [searchResults, setSearchResults] = useState([])
   const [searchResultsOpen, setSearchResultsOpen] = useState(false)
 
@@ -992,6 +1035,7 @@ function DashboardPage() {
         try {
           const res = await apiFetch('/api/applications/' + app.id, { method: 'DELETE' })
           if (res.status === 204 || res.ok) { showToast('Application supprimée.'); loadAdminApps(); loadStats(); loadAllDeps() }
+          else if (res.status === 409) { try { const d = await res.json(); showToast(d.error || d.message || 'Cette application ne peut pas être supprimée car elle est requise par une autre application.', 'error') } catch { showToast('Cette application ne peut pas être supprimée car elle est requise par une autre application.', 'error') } }
           else { try { const d = await res.json(); showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error') } catch { showToast('Erreur serveur.', 'error') } }
         } catch { showToast('Erreur serveur.', 'error') }
       }
@@ -1214,7 +1258,7 @@ function DashboardPage() {
   const handleSearch = () => {
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
     searchTimerRef.current = setTimeout(() => {
-      const q = searchQuery.toLowerCase()
+      const q = searchQueryRef.current.toLowerCase()
       if (!q) { setSearchResults([]); setSearchResultsOpen(false); return }
       const results = allApps.filter(a => (a.name || '').toLowerCase().includes(q) || (a.description || '').toLowerCase().includes(q))
       setSearchResults(results)
@@ -1636,7 +1680,7 @@ function DashboardPage() {
               <div className="search-wrap">
                 <div className="search-bar">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gray-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-                  <input type="text" placeholder="Rechercher une application..." value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); handleSearch() }} onKeyDown={(e) => e.key === 'Enter' && handleSearch()} />
+                  <input type="text" placeholder="Rechercher une application..." value={searchQuery} onChange={(e) => { searchQueryRef.current = e.target.value; setSearchQuery(e.target.value); handleSearch() }} onKeyDown={(e) => e.key === 'Enter' && handleSearch()} />
                   <button id="search-btn" onClick={handleSearch}>Rechercher</button>
                 </div>
                 <div className={`search-results${searchResultsOpen ? ' open' : ''}`}>
@@ -1855,10 +1899,12 @@ function DashboardPage() {
                       <option value="inactive">Inactif</option>
                       <option value="maintenance">Maintenance</option>
                     </select>
-                    <select className="form-control" value={appsFilterCategory} onChange={(e) => setAppsFilterCategory(e.target.value)} style={{ flex: '0 1 auto' }}>
-                      <option value="">Toutes les catégories</option>
-                      {appsCategories.map(c => <option key={c} value={c}>{c}</option>)}
-                    </select>
+                    {!isGlobalAdmin && (
+                      <select className="form-control" value={appsFilterCategory} onChange={(e) => setAppsFilterCategory(e.target.value)} style={{ flex: '0 1 auto' }}>
+                        <option value="">Toutes les catégories</option>
+                        {appsCategories.map(c => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    )}
                   </div>
                   {(() => {
                     const sorted = [...filteredApps].sort((a, b) => (a.name || '').localeCompare(b.name || ''))
@@ -1896,9 +1942,9 @@ function DashboardPage() {
                           const orgName2 = app.organization ? app.organization.name : '—'
                           const depsCount = app.dependencies ? app.dependencies.split('\n').filter(Boolean).length : 0
                           return (
-                            <div key={app.id} onClick={() => showAppDetail(app.id)} className="card card-hover" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                            <div key={app.id}                           onClick={() => showAppDetail(app.id)} className="card card-hover" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                <AppLogo src={app.logoUrl} alt={app.name} size={28} />
+                                <AppLogo src={app.logoUrl} alt={app.name} size={56} />
                                 <span className={`tag tag-${(app.status || '').toLowerCase() === 'active' ? 'active' : (app.status || '').toLowerCase() === 'maintenance' ? 'maintenance' : 'inactive'}`}>{statusLabel(app.status)}</span>
                               </div>
                               <div style={{ fontWeight: 800, color: 'var(--gray-900)', fontSize: '1.15rem', lineHeight: 1.3 }}>{app.name || '—'}</div>
@@ -1923,7 +1969,7 @@ function DashboardPage() {
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
                         Retour
                       </button>
-                      <AppLogo src={selectedApp.logoUrl} alt={selectedApp.name} size={42} />
+                      <AppLogo src={selectedApp.logoUrl} alt={selectedApp.name} size={84} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: '1.6rem', fontWeight: 700, color: 'var(--gray-900)' }}>{selectedApp.name || '—'}</div>
                         <div style={{ fontSize: '0.9rem', color: 'var(--gray-600)', marginTop: '4px' }}>{selectedApp.hosting_environment || 'Non défini'}</div>
@@ -2226,7 +2272,7 @@ function DashboardPage() {
                             return (
                               <div key={app.id} onClick={() => showOrgAppDetail(app.id)} className="card card-hover" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px', position: 'relative' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                  <AppLogo src={app.logoUrl} alt={app.name} size={28} />
+                                  <AppLogo src={app.logoUrl} alt={app.name} size={56} />
                                   <span className={`tag tag-${(app.status || '').toLowerCase() === 'active' ? 'active' : (app.status || '').toLowerCase() === 'maintenance' ? 'maintenance' : 'inactive'}`}>{statusLabel(app.status)}</span>
                                 </div>
                                 <div style={{ fontWeight: 800, color: 'var(--gray-900)', fontSize: '1.15rem', lineHeight: 1.3 }}>{app.name || '—'}</div>
@@ -2249,7 +2295,7 @@ function DashboardPage() {
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
                         Retour
                       </button>
-                      <AppLogo src={selectedOrgApp.logoUrl} alt={selectedOrgApp.name} size={42} />
+                      <AppLogo src={selectedOrgApp.logoUrl} alt={selectedOrgApp.name} size={84} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: '1.6rem', fontWeight: 700, color: 'var(--gray-900)' }}>{selectedOrgApp.name || '—'}</div>
                         <div style={{ fontSize: '0.9rem', color: 'var(--gray-600)', marginTop: '4px' }}>{selectedOrgApp.hosting_environment || 'Non défini'}</div>
@@ -2472,7 +2518,7 @@ function DashboardPage() {
                                           <td style={{ color: 'var(--gray-500)', fontWeight: 600 }}>#{app.id}</td>
                                           <td>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                              <AppLogo src={app.logoUrl} alt={app.name} size={34} />
+                                                <AppLogo src={app.logoUrl} alt={app.name} size={68} />
                                               <div>
                                                 <div style={{ fontWeight: 700, color: 'var(--gray-900)', fontSize: '0.9rem' }}>{app.name || '—'}</div>
                                                 <div style={{ fontSize: '0.75rem', color: 'var(--gray-500)' }}>{app.code || '—'}</div>
@@ -2515,7 +2561,7 @@ function DashboardPage() {
                             return (
                               <div key={app.id} onClick={() => showAdminAppDetail(app.id)} className="card card-hover" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px', position: 'relative' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                  <AppLogo src={app.logoUrl} alt={app.name} size={28} />
+                                  <AppLogo src={app.logoUrl} alt={app.name} size={56} />
                                   <span className={`tag tag-${(app.status || '').toLowerCase() === 'active' ? 'active' : (app.status || '').toLowerCase() === 'maintenance' ? 'maintenance' : 'inactive'}`}>{statusLabel(app.status)}</span>
                                 </div>
                                 <div style={{ fontWeight: 800, color: 'var(--gray-900)', fontSize: '1.15rem', lineHeight: 1.3 }}>{app.name || '—'}</div>
@@ -2546,7 +2592,7 @@ function DashboardPage() {
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
                         Retour
                       </button>
-                      <AppLogo src={selectedAdminApp.logoUrl} alt={selectedAdminApp.name} size={42} />
+                      <AppLogo src={selectedAdminApp.logoUrl} alt={selectedAdminApp.name} size={84} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: '1.6rem', fontWeight: 700, color: 'var(--gray-900)' }}>{selectedAdminApp.name || '—'}</div>
                         <div style={{ fontSize: '0.88rem', color: 'var(--gray-500)', marginTop: '4px' }}>

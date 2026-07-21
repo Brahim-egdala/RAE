@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.project.demo.data.entity.Message;
+import com.project.demo.data.entity.User;
 import com.project.demo.data.repositories.MessageRepository;
 import com.project.demo.data.repositories.UserRepository;
 
@@ -21,12 +22,14 @@ public class ContactService {
     private final MessageRepository messageRepository;
     private final NotificationService notificationService;
     private final JavaMailSender mailSender;
+    private final UserRepository userRepository;
 
     public ContactService(MessageRepository messageRepository,
                           UserRepository userRepository,
                           NotificationService notificationService,
                           JavaMailSender mailSender) {
         this.messageRepository = messageRepository;
+        this.userRepository = userRepository;
         this.notificationService = notificationService;
         this.mailSender = mailSender;
     }
@@ -43,7 +46,10 @@ public class ContactService {
         // Notify Global Admin (org 0)
         String label = senderName != null && !senderName.isBlank() ? senderName : senderEmail;
         String notifMessage = "Message de " + label + " : " + messageContent;
-        notificationService.createNotification(0L, notifMessage, senderEmail);
+        Long adminId = userRepository.findByEmailIgnoreCase(GLOBAL_ADMIN_EMAIL)
+            .map(User::getId)
+            .orElse(null);
+        notificationService.createNotification(0L, notifMessage, senderEmail, adminId);
 
         // Send email to Global Admin
         try {

@@ -7,6 +7,8 @@ import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +16,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Service
 public class KeycloakAdminService {
+
+	private static final Logger log = LoggerFactory.getLogger(KeycloakAdminService.class);
 
 	private static final String MASTER_REALM = "master";
 	private static final String CLIENT_ID = "admin-cli";
@@ -175,6 +179,67 @@ public class KeycloakAdminService {
 			}
 		} catch (Exception e) {
 			throw new RuntimeException("Erreur lors de la configuration du realm: " + e.getMessage(), e);
+		}
+	}
+
+	public String findUserIdByEmail(String email) {
+		try {
+			String token = getAdminToken();
+			HttpResponse<String> response = httpClient.send(
+				HttpRequest.newBuilder()
+					.uri(URI.create(keycloakUrl + "/admin/realms/" + realm + "/users?email=" + java.net.URLEncoder.encode(email, java.nio.charset.StandardCharsets.UTF_8)))
+					.header("Authorization", "Bearer " + token)
+					.GET()
+					.build(),
+				HttpResponse.BodyHandlers.ofString()
+			);
+			if (response.statusCode() != 200) {
+				log.warn("Failed to search Keycloak user by email {}: HTTP {}", email, response.statusCode());
+				return null;
+			}
+			List<Map<String, Object>> users = objectMapper.readValue(response.body(), List.class);
+			if (users.isEmpty()) {
+				log.warn("No Keycloak user found for email {}", email);
+				return null;
+			}
+			String kcId = (String) users.get(0).get("id");
+			log.info("Found Keycloak user {} for email {}", kcId, email);
+			return kcId;
+		} catch (Exception e) {
+			log.warn("Error looking up Keycloak user by email {}: {}", email, e.getMessage());
+			return null;
+		}
+	}
+
+	public void setUserEnabled(String keycloakId, boolean enabled) {
+		try {
+			String token = getAdminToken();
+			String userJson = httpClient.send(
+				HttpRequest.newBuilder()
+					.uri(URI.create(keycloakUrl + "/admin/realms/" + realm + "/users/" + keycloakId))
+					.header("Authorization", "Bearer " + token)
+					.GET()
+					.build(),
+				HttpResponse.BodyHandlers.ofString()
+			).body();
+			@SuppressWarnings("unchecked")
+			Map<String, Object> userData = objectMapper.readValue(userJson, Map.class);
+			userData.put("enabled", enabled);
+			String updatedJson = objectMapper.writeValueAsString(userData);
+			HttpRequest request = HttpRequest.newBuilder()
+				.uri(URI.create(keycloakUrl + "/admin/realms/" + realm + "/users/" + keycloakId))
+				.header("Content-Type", "application/json")
+				.header("Authorization", "Bearer " + token)
+				.PUT(HttpRequest.BodyPublishers.ofString(updatedJson))
+				.build();
+			HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+			if (response.statusCode() != 204) {
+				log.warn("Failed to update Keycloak user {} enabled={}: HTTP {} {}", keycloakId, enabled, response.statusCode(), response.body());
+			} else {
+				log.info("Keycloak user {} enabled set to {}", keycloakId, enabled);
+			}
+		} catch (Exception e) {
+			log.warn("Error syncing enabled={} to Keycloak user {}: {}", enabled, keycloakId, e.getMessage());
 		}
 	}
 

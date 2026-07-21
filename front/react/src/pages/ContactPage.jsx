@@ -1,33 +1,37 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import PublicNavbar from '../components/PublicNavbar.jsx'
 import PublicFooter from '../components/PublicFooter.jsx'
 import { apiFetch } from '../utils/api.js'
 import { logoUrl } from '../utils/assets.js'
 
 function ContactPage() {
-  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
   const [formLoading, setFormLoading] = useState(false)
+  const [successMsg, setSuccessMsg] = useState('')
+  const [errorMsg, setErrorMsg] = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setSuccessMsg('')
+    setErrorMsg('')
     setFormLoading(true)
     try {
       const res = await apiFetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message })
+        body: JSON.stringify({ email, message })
       })
       const d = await res.json()
       if (d.success) {
-        alert('Your request has been sent successfully and will be processed shortly.')
+        setSuccessMsg('Votre message a été envoyé avec succès.')
+        setEmail('')
         setMessage('')
       } else {
-        alert('Erreur: ' + (d.message || 'Échec de l\'envoi.'))
+        setErrorMsg(d.message || 'Échec de l\'envoi du message.')
       }
     } catch {
-      alert('Erreur serveur lors de l\'envoi du message.')
+      setErrorMsg('Erreur serveur lors de l\'envoi du message.')
     } finally {
       setFormLoading(false)
     }
@@ -47,7 +51,32 @@ function ContactPage() {
           <p style={{ color: 'var(--gray-600)', marginBottom: '28px', fontSize: '0.95rem' }}>
             Veuillez remplir le formulaire ci-dessous pour nous envoyer votre message.
           </p>
+          {successMsg && (
+            <div style={{ padding: '12px 16px', borderRadius: '6px', marginBottom: '20px', background: '#d4edda', color: '#155724', border: '1px solid #c3e6cb', fontSize: '0.9rem' }}>
+              {successMsg}
+            </div>
+          )}
+          {errorMsg && (
+            <div style={{ padding: '12px 16px', borderRadius: '6px', marginBottom: '20px', background: '#f8d7da', color: '#721c24', border: '1px solid #f5c6cb', fontSize: '0.9rem' }}>
+              {errorMsg}
+            </div>
+          )}
           <form onSubmit={handleSubmit}>
+            <div className="form-group">
+              <label className="form-label" htmlFor="email">
+                Email <span className="form-required">*</span>
+              </label>
+              <input
+                type="email"
+                name="email"
+                id="email"
+                className="form-control"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Votre adresse email"
+              />
+            </div>
             <div className="form-group">
               <label className="form-label" htmlFor="message">
                 Message <span className="form-required">*</span>

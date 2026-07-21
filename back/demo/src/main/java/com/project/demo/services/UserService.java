@@ -3,6 +3,8 @@ package com.project.demo.services;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -27,6 +29,8 @@ public class UserService {
 	private final UserRepository userRepository;
 	private final OrganizationRepository organizationRepository;
 	private final KeycloakAdminService keycloakAdminService;
+
+	private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
 	public UserService(UserRepository userRepository, OrganizationRepository organizationRepository, KeycloakAdminService keycloakAdminService) {
 		this.userRepository = userRepository;
@@ -181,6 +185,19 @@ public class UserService {
 		throw new UnauthorizedException("Accès refusé");
 	}
 
+	private String resolveKeycloakId(User target) {
+		if (target.getKeycloakId() != null) {
+			return target.getKeycloakId();
+		}
+		String kcId = keycloakAdminService.findUserIdByEmail(target.getEmail());
+		if (kcId != null) {
+			target.setKeycloakId(kcId);
+			userRepository.save(target);
+			return kcId;
+		}
+		return null;
+	}
+
 	@Transactional
 	public void activate(Long id, User currentUser) {
 		User target = userRepository.findById(id)
@@ -189,6 +206,10 @@ public class UserService {
 		if (UserContext.hasRole("GLOBAL_ADMIN")) {
 			target.setActive(true);
 			userRepository.save(target);
+			String kcId = resolveKeycloakId(target);
+			if (kcId != null) {
+				keycloakAdminService.setUserEnabled(kcId, true);
+			}
 			return;
 		}
 
@@ -200,6 +221,10 @@ public class UserService {
 			}
 			target.setActive(true);
 			userRepository.save(target);
+			String kcId = resolveKeycloakId(target);
+			if (kcId != null) {
+				keycloakAdminService.setUserEnabled(kcId, true);
+			}
 			return;
 		}
 
@@ -217,6 +242,10 @@ public class UserService {
 			}
 			target.setActive(false);
 			userRepository.save(target);
+			String kcId = resolveKeycloakId(target);
+			if (kcId != null) {
+				keycloakAdminService.setUserEnabled(kcId, false);
+			}
 			return;
 		}
 
@@ -228,6 +257,10 @@ public class UserService {
 			}
 			target.setActive(false);
 			userRepository.save(target);
+			String kcId = resolveKeycloakId(target);
+			if (kcId != null) {
+				keycloakAdminService.setUserEnabled(kcId, false);
+			}
 			return;
 		}
 

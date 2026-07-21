@@ -29,6 +29,10 @@ Maintain and improve the full RAE platform: user provisioning via Keycloak, perm
 - **KeycloakConfigRunner**: `CommandLineRunner` that calls `enableResetPassword()`, warns on failure instead of crashing
 - **Password reset delegated**: Backend reset-password endpoints removed; frontend redirects to `http://localhost:8080/realms/rae/login-actions/reset-credentials?client_id=rae-frontend`
 - **Notification isolation**: `NotificationRepository` org-level queries exclude personal notifications (`recipientId IS NULL`); `markRead` checks `recipientId` ownership
+- **Block/unblock Keycloak sync + suspension message**: Added `KeycloakAdminService.setUserEnabled()` — updates Keycloak user `enabled` flag on block/unblock. Keycloak errors are now logged (not swallowed). Added `findUserIdByEmail()` for email-based Keycloak user lookup fallback when `keycloakId` is null (handles users created before the `keycloak_id` column existed). `UserService.resolveKeycloakId()` tries email lookup if `keycloakId` is null, persisting the found ID for future use.
+- **AuthFilter blocked response**: Changed from English `"Your account has been blocked."` to French `"Votre compte a été suspendu. Veuillez contacter l'administrateur."` with `error_code: "ACCOUNT_SUSPENDED"` so the frontend can identify suspension.
+- **LoginPage**: Detects `ACCOUNT_SUSPENDED` response on `/api/auth/me`, shows the suspension message, and calls `logout()` to terminate the Keycloak SSO session (breaking the auto-redirect loop).
+- **apiFetch**: Calls `logout()` from Keycloak on 401/403 before redirecting to login, preventing SSO auto-authentication cycles for blocked users.
 
 ### DB/Connection Changes
 - **HikariCP optimized**: `connection-timeout=5000`, `maximum-pool-size=2`, `minimum-idle=0`, `idle-timeout=60000`, `max-lifetime=120000`
