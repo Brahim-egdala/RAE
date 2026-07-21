@@ -1304,10 +1304,11 @@ function DashboardPage() {
       .catch(() => { loadNotifications(); loadNotifUnreadCount() })
   }
 
-  const markAllRead = () => {
-    notifItems.filter(n => !n.read).forEach(n => {
-      apiFetch('/api/notifications/' + n.id + '/read', { method: 'PUT' }).catch(() => { })
-    })
+  const markAllRead = async () => {
+    const unread = notifItems.filter(n => !n.read)
+    setNotifItems(prev => prev.map(n => ({ ...n, read: true })))
+    setNotifUnreadCount(0)
+    await Promise.all(unread.map(n => apiFetch('/api/notifications/' + n.id + '/read', { method: 'PUT' }).catch(() => {})))
     showToast('Toutes les notifications ont été marquées comme lues.', 'info')
     loadNotifications()
     loadNotifUnreadCount()
@@ -1639,10 +1640,10 @@ function DashboardPage() {
                   </svg>
                   <span>{item.label}</span>
                   {item.id === 'notifications' && notifUnreadCount > 0 && (
-                    <span className="menu-badge" style={{ background: '#D21034' }}>{notifUnreadCount > 9 ? '9+' : notifUnreadCount}</span>
+                    <span className="menu-badge" style={{ background: '#D21034' }}>{notifUnreadCount}</span>
                   )}
                   {item.id === 'messages' && msgUnreadCount > 0 && (
-                    <span className="menu-badge" style={{ background: '#2563EB' }}>{msgUnreadCount > 9 ? '9+' : msgUnreadCount}</span>
+                    <span className="menu-badge" style={{ background: '#2563EB' }}>{msgUnreadCount}</span>
                   )}
                 </button>
               ))}
@@ -2353,7 +2354,7 @@ function DashboardPage() {
                         </div>
                         <div>
                           <label className="form-label">Code interne <span className="form-required">*</span></label>
-                          <input type="text" className="form-control" required maxLength="3" title="Le code doit contenir exactement 3 chiffres." value={orgFormData.code} onChange={(e) => setOrgFormData({ ...orgFormData, code: e.target.value })} />{formErrors.code && <span className="form-error">{formErrors.code}</span>}
+                          <input type="text" className="form-control" placeholder="Ex: 352" required maxLength="3" title="Le code doit contenir exactement 3 chiffres." value={orgFormData.code} onChange={(e) => setOrgFormData({ ...orgFormData, code: e.target.value })} />{formErrors.code && <span className="form-error">{formErrors.code}</span>}
                         </div>
                         <div>
                           <label className="form-label">Version</label>
@@ -2658,7 +2659,7 @@ function DashboardPage() {
                         </div>
                         <div>
                           <label className="form-label">Code interne <span className="form-required">*</span></label>
-                          <input type="text" className="form-control" required maxLength="3" title="Le code doit contenir exactement 3 chiffres." value={adminAppFormData.code} onChange={e => setAdminAppFormData({ ...adminAppFormData, code: e.target.value })} />{formErrors.code && <span className="form-error">{formErrors.code}</span>}
+                          <input type="text" className="form-control" placeholder="Ex: 352" required maxLength="3" title="Le code doit contenir exactement 3 chiffres." value={adminAppFormData.code} onChange={e => setAdminAppFormData({ ...adminAppFormData, code: e.target.value })} />{formErrors.code && <span className="form-error">{formErrors.code}</span>}
                         </div>
                         <div>
                           <label className="form-label">Version</label>

@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import com.project.demo.dto.ContactRequest;
 import com.project.demo.dto.SimpleResponse;
 import com.project.demo.services.ContactService;
+import com.project.demo.data.repositories.UserRepository;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -26,10 +27,12 @@ public class ContactController {
 
     private final ContactService contactService;
     private final JwtDecoder jwtDecoder;
+    private final UserRepository userRepository;
 
-    public ContactController(ContactService contactService, JwtDecoder jwtDecoder) {
+    public ContactController(ContactService contactService, JwtDecoder jwtDecoder, UserRepository userRepository) {
         this.contactService = contactService;
         this.jwtDecoder = jwtDecoder;
+        this.userRepository = userRepository;
     }
 
     @PostMapping("/contact")
@@ -61,6 +64,12 @@ public class ContactController {
                 Authentication auth = SecurityContextHolder.getContext().getAuthentication();
                 if (auth instanceof JwtAuthenticationToken jwtAuth) {
                     senderName = extractName(jwtAuth.getToken());
+                }
+            }
+
+            if (senderEmail != null && !senderEmail.isBlank()) {
+                if (!userRepository.findByEmailIgnoreCase(senderEmail).isPresent()) {
+                    return ResponseEntity.ok(SimpleResponse.error("ce portail est réservé juste pour les mails ayant autorisation d'accès au site"));
                 }
             }
 

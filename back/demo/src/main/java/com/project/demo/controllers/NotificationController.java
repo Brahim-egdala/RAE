@@ -36,6 +36,7 @@ public class NotificationController {
     }
 
     private Long resolveOrgId(User user) {
+        if (UserContext.hasRole("GLOBAL_ADMIN")) return 0L;
         if (user.getOrganization() != null) return user.getOrganization().getId();
         return userRepository.findOrganizationIdById(user.getId()).orElse(0L);
     }

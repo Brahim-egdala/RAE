@@ -287,7 +287,10 @@
                   <p class="page-description">Veuillez remplir le formulaire ci-dessous pour nous envoyer votre message.
                   </p>
 
-                  <form method="post" action="#" class="clean-form">
+                  <!-- Message de retour -->
+                  <div id="contact-feedback" style="display:none; margin-bottom: 16px; padding: 12px 18px; border-radius: 8px; font-weight: 600; font-size: 0.97rem; max-width: 420px;"></div>
+
+                  <form id="contact-form" method="post" action="#" class="clean-form">
 
                     <!-- Champ Mail -->
                     <div id="id_email_p" style="margin-bottom: 20px;">
@@ -318,15 +321,78 @@
 
                     <!-- Bouton centré -->
                     <div style="display: flex; justify-content: center; margin-top: 10px;">
-                      <button class="btn-square--filled--second" name="login-password-submit">
+                      <button id="contact-submit-btn" class="btn-square--filled--second" name="login-password-submit" type="submit">
                         <span class="flexbox">
-                          <span class="btn-text">Envoyer</span>
+                          <span class="btn-text" id="contact-btn-text">Envoyer</span>
                           <span class="btn-arrow"></span>
                         </span>
                       </button>
                     </div>
 
                   </form>
+
+                  <script>
+                    (function () {
+                      var form = document.getElementById('contact-form');
+                      var feedback = document.getElementById('contact-feedback');
+                      var submitBtn = document.getElementById('contact-submit-btn');
+                      var btnText = document.getElementById('contact-btn-text');
+
+                      function showFeedback(message, isSuccess) {
+                        feedback.textContent = message;
+                        feedback.style.display = 'block';
+                        if (isSuccess) {
+                          feedback.style.background = '#d4edda';
+                          feedback.style.color = '#155724';
+                          feedback.style.border = '1px solid #c3e6cb';
+                        } else {
+                          feedback.style.background = '#f8d7da';
+                          feedback.style.color = '#721c24';
+                          feedback.style.border = '1px solid #f5c6cb';
+                        }
+                        feedback.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                      }
+
+                      if (form) {
+                        form.addEventListener('submit', function (e) {
+                          e.preventDefault();
+                          var email = document.getElementById('id_email').value.trim();
+                          var message = document.getElementById('observation').value.trim();
+
+                          if (!email || !message) {
+                            showFeedback('Veuillez remplir tous les champs obligatoires.', false);
+                            return;
+                          }
+
+                          submitBtn.disabled = true;
+                          btnText.textContent = 'Envoi en cours...';
+                          feedback.style.display = 'none';
+
+                          fetch('http://localhost:8600/api/contact', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ email: email, message: message })
+                          })
+                          .then(function (res) { return res.json(); })
+                          .then(function (data) {
+                            if (data && data.success) {
+                              showFeedback('✅ Votre message a été envoyé avec succès ! L\'administrateur en sera informé.', true);
+                              form.reset();
+                            } else {
+                              showFeedback('❌ Erreur lors de l\'envoi : ' + (data.error || data.message || 'Veuillez réessayer.'), false);
+                            }
+                          })
+                          .catch(function () {
+                            showFeedback('❌ Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.', false);
+                          })
+                          .finally(function () {
+                            submitBtn.disabled = false;
+                            btnText.textContent = 'Envoyer';
+                          });
+                        });
+                      }
+                    })();
+                  </script>
                 </div>
 
 

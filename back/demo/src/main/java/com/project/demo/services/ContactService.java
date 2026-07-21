@@ -12,6 +12,8 @@ import com.project.demo.data.entity.User;
 import com.project.demo.data.repositories.MessageRepository;
 import com.project.demo.data.repositories.UserRepository;
 
+import org.springframework.scheduling.annotation.Async;
+
 @Service
 public class ContactService {
 
@@ -33,7 +35,7 @@ public class ContactService {
         this.notificationService = notificationService;
         this.mailSender = mailSender;
     }
-
+    @Async
     @Transactional
     public void sendContactToGlobalAdmin(String senderName, String senderEmail, String messageContent) {
         // Save to legacy messages table
@@ -46,10 +48,7 @@ public class ContactService {
         // Notify Global Admin (org 0)
         String label = senderName != null && !senderName.isBlank() ? senderName : senderEmail;
         String notifMessage = "Message de " + label + " : " + messageContent;
-        Long adminId = userRepository.findByEmailIgnoreCase(GLOBAL_ADMIN_EMAIL)
-            .map(User::getId)
-            .orElse(null);
-        notificationService.createNotification(0L, notifMessage, senderEmail, adminId);
+        notificationService.createNotification(0L, notifMessage, senderEmail, null);
 
         // Send email to Global Admin
         try {
