@@ -132,53 +132,79 @@ psql "postgresql://postgres.zurehijvoununirfrgut:24068Supnum@aws-0-eu-west-1.poo
 
 Keycloak est le serveur d'authentification SSO du projet. Il gère les rôles `GLOBAL_ADMIN`, `ORGANIZATION_ADMIN` et `USER`.
 
-#### Option A : Keycloak via Docker (recommandé)
+#### Lancer Keycloak
 
 ```bash
-# Lancer uniquement Keycloak
-docker compose up -d
-
-# Ou avec le docker-compose existant
-docker-compose up -d
+docker run -d \
+  --name rae-keycloak \
+  -p 8080:8080 \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+  -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  -e KC_HOSTNAME=localhost \
+  quay.io/keycloak/keycloak:26.1.0 start-dev
 ```
 
-Keycloak sera disponible sur `http://localhost:8080`.
+Attendre ~30 secondes, puis vérifier : `curl -s http://localhost:8080/realms/master`
 
-**Créer le realm et le client :**
+#### Créer le realm, client, roles et utilisateurs
 
-1. Ouvrir `http://localhost:8080/admin` et se connecter avec `admin` / `admin`
-2. Cliquer sur **Create Realm** → nom : `rae`
-3. Dans le realm `rae`, aller dans **Clients** → **Create client**
-   - Client ID : `rae-frontend`
-   - Client type : `OpenID Connect`
-   - Valid redirect URIs : `http://localhost:3000/*`
-4. Sauvegarder
+**Option A : Via l'interface web**
 
-**Créer les rôles :**
+1. Ouvrir `http://localhost:8080/admin` → login `admin` / `admin`
+2. **Realm** : Create Realm → nom : `rae`
+3. **Client** : Clients → Create client avec ces paramètres :
 
-Dans **Realm Settings** → **Roles** → **Create role** :
+| Champ | Valeur |
+|-------|--------|
+| Client ID | `rae-frontend` |
+| Client type | `OpenID Connect` |
+| Client authentication | `Off` (public) |
+| Standard flow | `On` |
+| Direct access grants | `On` |
+| Root URL | `http://localhost:3000` |
+| Home URL | `http://localhost:3000/react/` |
+| Valid redirect URIs | `http://localhost:3000/react/login` |
+| Valid post logout redirect URIs | `http://localhost:3000/react/login` |
+| Web origins | `http://localhost:3000` |
 
-| Rôle | Description |
-|------|-------------|
-| `GLOBAL_ADMIN` | Administrateur global |
-| `ORGANIZATION_ADMIN` | Administrateur d'organisation |
-| `USER` | Utilisateur standard |
+> **Note :** Si la console Keycloak rejette les redirect URIs avec un wildcart `*`, utilisez l'URL exacte `http://localhost:3000/react/login`.
 
-**Créer les comptes de test :**
+4. **Roles** : Realm Settings → Roles → Create role :
+   - `GLOBAL_ADMIN`
+   - `ORGANIZATION_ADMIN`
+   - `USER`
 
-Dans **Users** → **Add user** :
+5. **Utilisateurs** : Users → Add user pour chaque compte, puis onglet **Credentials** et **Role Mappings**
 
-| Nom d'utilisateur | Mot de passe | Rôle |
-|-------------------|-------------|------|
+| Utilisateur | Mot de passe | Rôle |
+|-------------|-------------|------|
 | `globaladmin@test.com` | `123456` | `GLOBAL_ADMIN` |
 | `adminorg@test.com` | `Password123!` | `ORGANIZATION_ADMIN` |
 | `user@test.com` | `Password123!` | `USER` |
 
-> Pour chaque utilisateur, créer les identifiants dans l'onglet **Credentials** et attribuer le rôle dans l'onglet **Role Mappings**.
+**Option B : Via l'API (évite le bug UI)**
 
-#### Option B : Keycloak local (sans Docker)
+```bash
+# Créer realm + client + roles + utilisateurs en une commande
+TOKEN=$(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token \
+  -d 'client_id=admin-cli&username=admin&password=admin&grant_type=password' | jq -r '.access_token')
 
-Installer Keycloak 26.x, puis suivre la même procédure de configuration du realm `rae` et du client `rae-frontend`.
+curl -s -X POST http://localhost:8080/admin/realms \
+  -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
+  -d '{"realm":"rae","enabled":true,"displayName":"RAE"}'
+
+curl -s -X POST http://localhost:8080/admin/realms/rae/clients \
+  -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
+  -d '{"clientId":"rae-frontend","enabled":true,"protocol":"openid-connect","publicClient":true,"directAccessGrantsEnabled":true,"standardFlowEnabled":true,"rootUrl":"http://localhost:3000","baseUrl":"http://localhost:3000/react/","redirectUris":["http://localhost:3000/react/login","http://localhost:3000/*"],"webOrigins":["http://localhost:3000"]}'
+
+for ROLE in GLOBAL_ADMIN ORGANIZATION_ADMIN USER; do
+  curl -s -X POST http://localhost:8080/admin/realms/rae/roles \
+    -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" \
+    -d "{\"name\":\"$ROLE\"}"
+done
+
+# Utilisateurs (voir keycloak-config.json pour les mots de passe)
+```
 
 ### 4.4 Lancer le backend (Spring Boot)
 
@@ -361,13 +387,25 @@ Chaque composant du projet dispose de sa propre documentation complète :
 ### Le backend ne démarre pas
 
 ```
-Erreur : Connection refused (port 8600)
+Erreur : Could not resolve placeholder 'app.upload.dir'
 ```
 
-**Solutions :**
-- Vérifier que le port 8600 n'est pas utilisé : `lsof -i :8600`
-- Vérifier la connexion à la base de données Supabase
-- Consulter les logs : `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`
+**Solution :** Ajouter dans `back/src/main/resources/application-dev.properties` :
+```properties
+app.upload.dir=./uploads
+```
+
+```
+Erreur : JavaMailSender required a bean of type that could not be found
+```
+
+**Solution :** Ajouter dans `application-dev.properties` :
+```properties
+spring.mail.host=localhost
+spring.mail.port=25
+spring.mail.properties.mail.smtp.auth=false
+spring.mail.properties.mail.smtp.starttls.enable=false
+```
 
 ### Le frontend ne se connecte pas au backend
 
@@ -380,10 +418,18 @@ Erreur : Proxy error / Failed to fetch
 - Vérifier la configuration proxy dans `vite.config.js`
 - En Docker, le frontend pointe vers `http://backend:8600` (réseau Docker)
 
-### Keycloak retourne une erreur "Invalid redirect URI"
+### Keycloak retourne une erreur "Invalid redirect URI" ou "invalid_input"
 
-**Solution :** Vérifier que l'URI de redirection est bien configurée dans Keycloak :
-- Client `rae-frontend` → **Valid redirect URIs** → `http://localhost:3000/*`
+**Causes possibles :**
+- Les wildcards `*` sont rejetés par Keycloak 26.1+
+- Caractères invisibles dans l'URI copiée-collée
+
+**Solution :** Utiliser l'URL exacte au lieu du wildcart :
+- Valid redirect URIs : `http://localhost:3000/react/login`
+- Valid post logout redirect URIs : `http://localhost:3000/react/login`
+- Web origins : `http://localhost:3000`
+
+Ou utiliser l'API REST pour créer le client (voir section 4.3).
 
 ### Erreur "JWT issuer cannot be located"
 

@@ -140,6 +140,15 @@ server.port=8600
 
 # === KEYCLOAK / OAUTH2 ===
 spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8080/realms/rae
+
+# === UPLOADS ===
+app.upload.dir=./uploads
+
+# === EMAIL (dev - pas d'envoi reel) ===
+spring.mail.host=localhost
+spring.mail.port=25
+spring.mail.properties.mail.smtp.auth=false
+spring.mail.properties.mail.smtp.starttls.enable=false
 ```
 
 ### Parametres HikariCP (pool de connexions)
