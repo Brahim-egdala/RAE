@@ -395,18 +395,6 @@ Erreur : Could not resolve placeholder 'app.upload.dir'
 app.upload.dir=./uploads
 ```
 
-```
-Erreur : JavaMailSender required a bean of type that could not be found
-```
-
-**Solution :** Ajouter dans `application-dev.properties` :
-```properties
-spring.mail.host=localhost
-spring.mail.port=25
-spring.mail.properties.mail.smtp.auth=false
-spring.mail.properties.mail.smtp.starttls.enable=false
-```
-
 ### Le frontend ne se connecte pas au backend
 
 ```
