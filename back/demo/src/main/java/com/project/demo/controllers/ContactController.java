@@ -67,11 +67,7 @@ public class ContactController {
                 }
             }
 
-            if (senderEmail != null && !senderEmail.isBlank()) {
-                if (!userRepository.findByEmailIgnoreCase(senderEmail).isPresent()) {
-                    return ResponseEntity.ok(SimpleResponse.error("ce portail est réservé juste pour les mails ayant autorisation d'accès au site"));
-                }
-            }
+
 
             contactService.sendContactToGlobalAdmin(senderName, senderEmail, request.message());
             return ResponseEntity.ok(SimpleResponse.ok("Message envoyé avec succès"));

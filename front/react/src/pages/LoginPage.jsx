@@ -10,6 +10,7 @@ function LoginPage() {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [showForgotMsg, setShowForgotMsg] = useState(false)
 
   const finalizeLogin = useCallback(async (authenticated) => {
     if (!authenticated) {
@@ -101,10 +102,18 @@ function LoginPage() {
               </button>
 
               <div className="login-links">
-                <button className="login-link-btn login-link-btn-primary" onClick={() => window.location.href = 'http://localhost:8080/realms/rae/login-actions/reset-credentials?client_id=rae-frontend'}>
+                <button className="login-link-btn login-link-btn-primary" onClick={() => setShowForgotMsg(prev => !prev)}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                   Mot de passe oublié ?
                 </button>
+                {showForgotMsg && (
+                  <div style={{ fontSize: '0.82rem', color: 'var(--gray-600)', textAlign: 'center', padding: '8px 12px', background: '#f0f4ff', borderRadius: '8px', border: '1px solid #d0d9f7', lineHeight: 1.6 }}>
+                    Pour réinitialiser votre mot de passe, veuillez{' '}
+                    <button onClick={() => navigate('/react/contact')} style={{ color: '#1976d2', background: 'none', border: 'none', padding: 0, fontWeight: 600, cursor: 'pointer', textDecoration: 'underline', fontSize: 'inherit' }}>
+                      contacter administrateur
+                    </button>.
+                  </div>
+                )}
                 <button className="login-link-btn login-link-btn-outline" onClick={() => navigate('/react/information')}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                   En savoir plus

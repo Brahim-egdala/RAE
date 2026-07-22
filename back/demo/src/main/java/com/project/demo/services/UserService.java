@@ -101,10 +101,6 @@ public class UserService {
 			if (request.organizationId() == null) {
 				throw new IllegalArgumentException("L'organisation est obligatoire pour un Admin d'Organisation");
 			}
-			boolean alreadyExists = userRepository.existsByRoleAndOrganizationId("ORGANIZATION_ADMIN", request.organizationId());
-			if (alreadyExists) {
-				throw new IllegalArgumentException("Un Admin d'Organisation existe déjà pour cette organisation");
-			}
 		}
 
 		Organization organization = null;

@@ -259,4 +259,41 @@ public class KeycloakAdminService {
 			throw new RuntimeException("Erreur lors de la suppression utilisateur Keycloak: " + e.getMessage(), e);
 		}
 	}
+
+	/**
+	 * Clears any password history / reuse policy from the Keycloak realm so that
+	 * multiple users may share the same password value.
+	 */
+	public void clearPasswordPolicy() {
+		try {
+			String token = getAdminToken();
+			String realmJson = httpClient.send(
+				HttpRequest.newBuilder()
+					.uri(URI.create(keycloakUrl + "/admin/realms/" + realm))
+					.header("Authorization", "Bearer " + token)
+					.GET()
+					.build(),
+				HttpResponse.BodyHandlers.ofString()
+			).body();
+			@SuppressWarnings("unchecked")
+			Map<String, Object> realmConfig = objectMapper.readValue(realmJson, Map.class);
+			// Remove password policy entirely so no reuse or history restrictions apply
+			realmConfig.put("passwordPolicy", "");
+			String updatedJson = objectMapper.writeValueAsString(realmConfig);
+			HttpRequest request = HttpRequest.newBuilder()
+				.uri(URI.create(keycloakUrl + "/admin/realms/" + realm))
+				.header("Content-Type", "application/json")
+				.header("Authorization", "Bearer " + token)
+				.PUT(HttpRequest.BodyPublishers.ofString(updatedJson))
+				.build();
+			HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+			if (response.statusCode() != 204) {
+				log.warn("Could not clear Keycloak password policy: HTTP {} {}", response.statusCode(), response.body());
+			} else {
+				log.info("Keycloak password policy cleared — duplicate passwords now allowed.");
+			}
+		} catch (Exception e) {
+			log.warn("Error clearing Keycloak password policy: {}", e.getMessage());
+		}
+	}
 }

@@ -22,7 +22,8 @@ public class KeycloakConfigRunner implements CommandLineRunner {
     public void run(String... args) {
         try {
             keycloakAdminService.enableResetPassword();
-            log.info("Keycloak realm 'rae' configured: resetPasswordAllowed = true");
+            keycloakAdminService.clearPasswordPolicy();
+            log.info("Keycloak realm 'rae' configured: resetPasswordAllowed = true, passwordPolicy cleared");
         } catch (Exception e) {
             log.warn("Could not configure Keycloak realm (Keycloak may not be running yet): {}", e.getMessage());
         }

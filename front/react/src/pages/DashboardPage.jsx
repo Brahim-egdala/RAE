@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import ProfileModal from '../components/ProfileModal.jsx'
 import { transformApplication, transformApplicationList, transformApplicationSingle, buildApplicationPayload, transformUser, apiFetch, clearAuthToken, uploadAppLogo, removeAppLogo, sendMessage, getInbox, getSentMessages, markMessageRead, getUnreadMessageCount, getDependencies, createDependenciesBatch, deleteDependency } from '../utils/api.js'
 import { logoUrl } from '../utils/assets.js'
+import html2pdf from 'html2pdf.js'
 
 /* ─────────────────────────────────────────────────────────────
    Small inline SVG icon helpers
@@ -309,6 +310,7 @@ function DashboardPage() {
   /* ── Global Applications (read-only browse for non-admin users) ── */
   const [allApps, setAllApps] = useState([])
   const [appsView, setAppsView] = useState('list')
+  const [depsViewMode, setDepsViewMode] = useState('graph')
   const [selectedApp, setSelectedApp] = useState(null)
   const [appsFilterKeyword, setAppsFilterKeyword] = useState('')
   const [appsFilterStatus, setAppsFilterStatus] = useState('')
@@ -1965,48 +1967,187 @@ function DashboardPage() {
 
               {appsView === 'detail' && selectedApp && (
                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px', flexShrink: 0 }}>
-                      <button className="btn-back" onClick={() => setAppsView('list')}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', flexShrink: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                      <button className="btn-back" onClick={() => setAppsView('list')} style={{ background: '#fff', border: '1px solid var(--gray-200)', borderRadius: '24px', padding: '6px 16px', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, color: 'var(--gray-700)' }}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
                         Retour
                       </button>
-                      <AppLogo src={selectedApp.logoUrl} alt={selectedApp.name} size={84} />
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: '1.6rem', fontWeight: 700, color: 'var(--gray-900)' }}>{selectedApp.name || '—'}</div>
-                        <div style={{ fontSize: '0.9rem', color: 'var(--gray-600)', marginTop: '4px' }}>{selectedApp.hosting_environment || 'Non défini'}</div>
+                      <div style={{ background: '#e8f5e9', padding: '12px', borderRadius: '12px', color: '#2e7d32', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <AppLogo src={selectedApp.logoUrl} alt={selectedApp.name} size={32} />
                       </div>
-                      <span className={`tag tag-${(selectedApp.status || '').toLowerCase() === 'active' ? 'active' : (selectedApp.status || '').toLowerCase() === 'maintenance' ? 'maintenance' : 'inactive'}`} style={{ fontSize: '0.85rem', padding: '6px 16px' }}>{selectedApp.status || 'INCONNU'}</span>
-                      {canWriteApps && <><button className="btn btn-outline btn-sm" onClick={() => { setAppsView('list'); openAppForm(selectedApp) }}>Modifier</button><button className="btn btn-sm" style={{ background: 'var(--red-light)', color: 'var(--red)', border: '1px solid var(--red)', padding: '5px 12px', borderRadius: 'var(--radius-sm)', fontWeight: 700, cursor: 'pointer', fontSize: '0.78rem', marginLeft: '8px' }} onClick={() => deleteUserApp(selectedApp)}>Supprimer</button></>}
+                      <div>
+                        <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--gray-900)' }}>{selectedApp.name || 'Application'}</div>
+                        <div style={{ fontSize: '0.9rem', color: 'var(--gray-500)' }}>Détails de l'application</div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <button onClick={() => {
+                        const element = document.getElementById('app-detail-export');
+                        if (!element) return;
+                        html2pdf().set({
+                          margin: 10,
+                          filename: `${selectedApp.name || 'Application'}.pdf`,
+                          image: { type: 'jpeg', quality: 0.98 },
+                          html2canvas: { scale: 2, useCORS: true },
+                          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                        }).from(element).save();
+                      }} className="btn btn-outline btn-sm" style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#fff', border: '1px solid var(--gray-200)', color: 'var(--gray-700)', padding: '6px 16px', borderRadius: '24px', fontWeight: 600 }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Exporter
+                      </button>
+                      <span className={`tag tag-${(selectedApp.status || '').toLowerCase() === 'active' ? 'active' : (selectedApp.status || '').toLowerCase() === 'maintenance' ? 'maintenance' : 'inactive'}`} style={{ fontSize: '0.85rem', padding: '6px 16px', borderRadius: '24px' }}>{selectedApp.status || 'INCONNU'}</span>
+                    </div>
                   </div>
-                  <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-                    <div className="detail-grid">
-                      <div className="detail-section">
-                        <div className="detail-section-title">Description</div>
-                        <p style={{ color: 'var(--gray-700)', fontSize: '0.95rem', lineHeight: 1.7 }}>{selectedApp.description || 'Aucune description disponible.'}</p>
+                  <div id="app-detail-export" style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '20px', paddingBottom: '20px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                      <div style={{ background: '#fff', borderRadius: '12px', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.03)', border: '1px solid var(--gray-100)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', fontWeight: 600, color: 'var(--gray-900)' }}>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2e7d32" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                          Description
+                        </div>
+                        <p style={{ color: 'var(--gray-600)', fontSize: '0.95rem', lineHeight: 1.6, margin: 0 }}>{selectedApp.description || 'Aucune description disponible.'}</p>
                       </div>
-                      <div className="detail-section" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                        <div><div className="detail-info-label">Code & Version</div><div className="detail-info-value">{(selectedApp.code || '—') + ' (v' + (selectedApp.version || '1.0') + ')'}</div></div>
-                        <div><div className="detail-info-label">Organisation</div><div className="detail-info-value">{selectedApp.organization ? selectedApp.organization.name : '—'}</div></div>
-                        <div><div className="detail-info-label">Criticité</div><div className="detail-info-value" style={{ color: selectedApp.criticality === 'CRITICAL' ? 'var(--red)' : (selectedApp.criticality === 'HIGH' ? '#8a6d00' : '#8a6d00') }}>{selectedApp.criticality || '—'}</div></div>
+                      <div style={{ background: '#fff', borderRadius: '12px', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.03)', border: '1px solid var(--gray-100)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--gray-600)', fontSize: '0.9rem' }}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                            Code & Version
+                          </div>
+                          <div style={{ fontWeight: 600, color: 'var(--gray-900)' }}>{(selectedApp.code || '—') + ' (v' + (selectedApp.version || '1.0') + ')'}</div>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--gray-600)', fontSize: '0.9rem' }}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2e7d32" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            Organisation
+                          </div>
+                          <div style={{ fontWeight: 600, color: 'var(--gray-900)' }}>{selectedApp.organization ? selectedApp.organization.name : '—'}</div>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '180px 1fr', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'var(--gray-600)', fontSize: '0.9rem' }}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2e7d32" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            Criticité
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, color: 'var(--gray-900)' }}>
+                            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: selectedApp.criticality === 'CRITICAL' ? 'var(--red)' : (selectedApp.criticality === 'HAUTE' ? '#ff9800' : '#ffb300') }}></span>
+                            {selectedApp.criticality || '—'}
+                          </div>
+                        </div>
                       </div>
                     </div>
-                    <div className="detail-section">
-                      <div className="detail-section-title">Environnement & Technologies</div>
-                      <div className="detail-info-grid">
-                        <div><div className="detail-info-label">Hébergement</div><div className="detail-info-value">{selectedApp.hosting_environment || '—'}</div></div>
-                        <div><div className="detail-info-label">Système d'Exploitation</div><div className="detail-info-value">{selectedApp.operating_system || '—'}</div></div>
-                        <div><div className="detail-info-label">Date de Démarrage</div><div className="detail-info-value">{selectedApp.start_date || '—'}</div></div>
-                        <div><div className="detail-info-label">Mise en Production</div><div className="detail-info-value">{selectedApp.production_date || '—'}</div></div>
+                    <div style={{ background: '#fff', borderRadius: '12px', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.03)', border: '1px solid var(--gray-100)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '24px', fontWeight: 600, color: 'var(--gray-900)' }}>
+                        <div style={{ background: '#e3f2fd', padding: '6px', borderRadius: '8px', color: '#1976d2', display: 'flex' }}>
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                        </div>
+                        Environnement & Technologies
                       </div>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', paddingTop: '16px', borderTop: '1px solid var(--gray-100)' }}>
-                        {selectedApp.technologies && selectedApp.technologies.length > 0
-                          ? selectedApp.technologies.map(t => <span key={t.name} className="tech-tag">{t.name} (v{t.version})</span>)
-                          : <span style={{ color: 'var(--gray-500)', fontSize: '0.9rem' }}>Aucune technologie enregistrée.</span>}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1976d2" strokeWidth="2" style={{ marginTop: '2px' }}><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                          <div>
+                            <div style={{ fontSize: '0.85rem', color: 'var(--gray-500)', marginBottom: '4px' }}>Hébergement</div>
+                            <div style={{ fontWeight: 600, color: 'var(--gray-900)' }}>{selectedApp.hosting_environment || '—'}</div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7e57c2" strokeWidth="2" style={{ marginTop: '2px' }}><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                          <div>
+                            <div style={{ fontSize: '0.85rem', color: 'var(--gray-500)', marginBottom: '4px' }}>Système d'exploitation</div>
+                            <div style={{ fontWeight: 600, color: 'var(--gray-900)' }}>{selectedApp.operating_system ? selectedApp.operating_system.name || selectedApp.operating_system : '—'}</div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1976d2" strokeWidth="2" style={{ marginTop: '2px' }}><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                          <div>
+                            <div style={{ fontSize: '0.85rem', color: 'var(--gray-500)', marginBottom: '4px' }}>Date de démarrage</div>
+                            <div style={{ fontWeight: 600, color: 'var(--gray-900)' }}>{selectedApp.start_date || '—'}</div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7e57c2" strokeWidth="2" style={{ marginTop: '2px' }}><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
+                          <div>
+                            <div style={{ fontSize: '0.85rem', color: 'var(--gray-500)', marginBottom: '4px' }}>Mise en production</div>
+                            <div style={{ fontWeight: 600, color: 'var(--gray-900)' }}>{selectedApp.production_date || '—'}</div>
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '12px' }}>
+                        <button className="btn" style={{ background: '#e8f5e9', color: '#2e7d32', border: 'none', fontWeight: 600, padding: '8px 24px', borderRadius: '8px' }}>Détails</button>
+                        {canWriteApps && (
+                          <>
+                            <button className="btn" style={{ background: '#fff3e0', color: '#ef6c00', border: 'none', fontWeight: 600, padding: '8px 24px', borderRadius: '8px' }} onClick={() => { setAppsView('list'); openAppForm(selectedApp) }}>Modifier</button>
+                            <button className="btn" style={{ background: '#ffebee', color: '#c62828', border: 'none', fontWeight: 600, padding: '8px 24px', borderRadius: '8px' }} onClick={() => deleteUserApp(selectedApp)}>Supprimer</button>
+                          </>
+                        )}
                       </div>
                     </div>
-                    <div className="detail-section">
-                      <div className="detail-section-title">Dépendances</div>
-                      <DependencyGraph currentApp={selectedApp} apps={allApps} dependencies={allDeps} />
+                    <div style={{ background: '#fff', borderRadius: '12px', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.03)', border: '1px solid var(--gray-100)', flex: 1, display: 'flex', flexDirection: 'column' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontWeight: 600, color: 'var(--gray-900)' }}>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2e7d32" strokeWidth="2"><line x1="12" y1="2" x2="12" y2="22"/><line x1="22" y1="12" x2="2" y2="12"/><line x1="19" y1="5" x2="5" y2="19"/><line x1="5" y1="5" x2="19" y2="19"/></svg>
+                          Dépendances
+                        </div>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <button onClick={() => setDepsViewMode('graph')} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: depsViewMode === 'graph' ? '#e8f5e9' : '#fff', color: depsViewMode === 'graph' ? '#2e7d32' : 'var(--gray-700)', border: depsViewMode === 'graph' ? '1px solid #c8e6c9' : '1px solid var(--gray-200)', borderRadius: '4px', padding: '6px 12px', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s' }}>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                            Vue graphique
+                          </button>
+                          <button onClick={() => setDepsViewMode('detail')} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: depsViewMode === 'detail' ? '#e8f5e9' : '#fff', color: depsViewMode === 'detail' ? '#2e7d32' : 'var(--gray-700)', border: depsViewMode === 'detail' ? '1px solid #c8e6c9' : '1px solid var(--gray-200)', borderRadius: '4px', padding: '6px 12px', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s' }}>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                            Détail
+                          </button>
+                        </div>
+                      </div>
+                      <div style={{ flex: 1, position: 'relative', minHeight: '400px', display: 'flex', flexDirection: 'column' }}>
+                        {depsViewMode === 'graph' ? (
+                          <DependencyGraph currentApp={selectedApp} apps={allApps} dependencies={allDeps} />
+                        ) : (
+                          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px', overflowY: 'auto', padding: '8px' }}>
+                            {allDeps.filter(d => d.source_app_id === selectedApp.id || d.target_app_id === selectedApp.id).length === 0 ? (
+                              <div style={{ color: 'var(--gray-500)', fontSize: '0.95rem', padding: '20px', textAlign: 'center' }}>Aucune dépendance enregistrée.</div>
+                            ) : (
+                              allDeps.filter(d => d.source_app_id === selectedApp.id || d.target_app_id === selectedApp.id).map(dep => {
+                                const isSource = dep.source_app_id === selectedApp.id;
+                                const otherAppId = isSource ? dep.target_app_id : dep.source_app_id;
+                                const otherApp = allApps.find(a => a.id === otherAppId);
+                                if (!otherApp) return null;
+                                
+                                return (
+                                  <div key={dep.id} style={{ display: 'flex', alignItems: 'center', background: '#f8fafc', border: '1px solid var(--gray-200)', borderRadius: '12px', padding: '16px 24px', gap: '20px', justifyContent: 'space-between' }}>
+                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', flex: 1 }}>
+                                      <AppLogo src={selectedApp.logoUrl} alt={selectedApp.name} size={48} />
+                                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--gray-700)', textAlign: 'center' }}>{selectedApp.name}</span>
+                                    </div>
+                                    
+                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 2, position: 'relative' }}>
+                                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1976d2', background: '#e3f2fd', padding: '4px 12px', borderRadius: '16px', zIndex: 1 }}>
+                                        {dep.type || 'Dépendance'}
+                                      </div>
+                                      <div style={{ width: '100%', height: '2px', background: 'var(--gray-300)', position: 'absolute', top: '50%', zIndex: 0 }}></div>
+                                      <div style={{ position: 'absolute', right: isSource ? 0 : 'auto', left: isSource ? 'auto' : 0, top: '50%', transform: 'translateY(-50%)' }}>
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--gray-300)" stroke="none" transform={isSource ? '' : 'rotate(180)'}>
+                                          <path d="M9 18l6-6-6-6z" />
+                                        </svg>
+                                      </div>
+                                      {dep.description && (
+                                        <div style={{ fontSize: '0.8rem', color: 'var(--gray-500)', marginTop: '8px', textAlign: 'center', background: '#fff', padding: '2px 8px', borderRadius: '4px', zIndex: 1 }}>
+                                          {dep.description}
+                                        </div>
+                                      )}
+                                    </div>
+                        
+                                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', flex: 1 }}>
+                                      <AppLogo src={otherApp.logoUrl} alt={otherApp.name} size={48} />
+                                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--gray-700)', textAlign: 'center' }}>{otherApp.name}</span>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
