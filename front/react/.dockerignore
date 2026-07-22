@@ -1,0 +1,10 @@
+# Frontend .dockerignore
+node_modules/
+dist/
+*.log
+RAE.png
+An-ETAT.jpg
+RIM.svg
+slogan_rim.svg
+back.png
+LouguiyaFR Bold.ttf

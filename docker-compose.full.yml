@@ -1,0 +1,80 @@
+# ============================================
+# RAE - Docker Compose (Stack Complete)
+# ============================================
+# Services : Keycloak + Backend + Frontend
+#
+# Utilisation :
+#   docker compose -f docker-compose.full.yml up --build
+#
+# Arreter :
+#   docker compose -f docker-compose.full.yml down
+#
+# Voir les logs :
+#   docker compose -f docker-compose.full.yml logs -f
+# ============================================
+
+services:
+  # --- Keycloak (SSO / Authentification) ---
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1.0
+    container_name: rae-keycloak
+    ports:
+      - "8080:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: localhost
+    command: start-dev
+    networks:
+      - rae-network
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080 && echo OK >&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # --- Backend API (Spring Boot) ---
+  backend:
+    build:
+      context: ./back
+      dockerfile: Dockerfile
+    container_name: rae-backend
+    ports:
+      - "8600:8600"
+    environment:
+      # Base de donnees Supabase
+      SPRING_DATASOURCE_URL: jdbc:postgresql://aws-0-eu-west-1.pooler.supabase.com:5432/postgres
+      SPRING_DATASOURCE_USERNAME: postgres.zurehijvoununirfrgut
+      SPRING_DATASOURCE_PASSWORD: 24068Supnum
+      SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: public
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_JPA_SHOW_SQL: "true"
+      SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
+      # Keycloak (container -> container via docker network)
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/rae
+      # Port
+      SERVER_PORT: "8600"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    networks:
+      - rae-network
+
+  # --- Frontend (React + nginx) ---
+  frontend:
+    build:
+      context: ./front/react
+      dockerfile: Dockerfile
+    container_name: rae-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - rae-network
+
+# --- Reseau commun ---
+networks:
+  rae-network:
+    driver: bridge

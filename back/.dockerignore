@@ -1,0 +1,13 @@
+# Backend .dockerignore
+.idea/
+.mvn/
+*.log
+*.err
+target/
+server*.log
+backend.log
+build.err
+build.log
+postman_*.json
+diagramme.png
+mauritanian-apis-names.json
