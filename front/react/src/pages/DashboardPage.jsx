@@ -309,6 +309,11 @@ function DashboardPage() {
 
   /* ── Global Applications (read-only browse for non-admin users) ── */
   const [allApps, setAllApps] = useState([])
+  const [appsLoaded, setAppsLoaded] = useState(false)
+  const [usersLoaded, setUsersLoaded] = useState(false)
+  const [adminAppsLoaded, setAdminAppsLoaded] = useState(false)
+  const [orgAdminsLoaded, setOrgAdminsLoaded] = useState(false)
+  const [orgMgmtLoaded, setOrgMgmtLoaded] = useState(false)
   const [appsView, setAppsView] = useState('list')
   const [depsViewMode, setDepsViewMode] = useState('graph')
   const [selectedApp, setSelectedApp] = useState(null)
@@ -376,7 +381,7 @@ function DashboardPage() {
   const [adminAppsFilterKeyword, setAdminAppsFilterKeyword] = useState('')
   const [adminAppsFilterStatus, setAdminAppsFilterStatus] = useState('')
   const [adminAppsFilterOrg, setAdminAppsFilterOrg] = useState('')
-  const [adminShowTableView, setAdminShowTableView] = useState(true)
+  const [adminShowTableView, setAdminShowTableView] = useState(false)
   const [allOrgsAdmin, setAllOrgsAdmin] = useState([])  // organisations for dropdowns
 
   /* ══════════════════════════════════════════════
@@ -640,6 +645,7 @@ function DashboardPage() {
         setAppsCategories(cats)
       })
       .catch(() => showToast('Erreur lors du chargement des applications.', 'error'))
+      .finally(() => setAppsLoaded(true))
   }
 
   const filteredApps = allApps.filter(a => {
@@ -742,6 +748,7 @@ function DashboardPage() {
           .catch(() => setAllUsers(users))
       })
       .catch(() => showToast('Erreur lors du chargement des utilisateurs.', 'error'))
+      .finally(() => setUsersLoaded(true))
   }
 
   const createOrgUser = async (e) => {
@@ -823,6 +830,23 @@ function DashboardPage() {
       } catch { showToast('Erreur serveur.', 'error') }
       setTogglingUserId(null)
     }
+  }
+
+  const deleteOrgUser = async (u) => {
+    openConfirm(
+      'Supprimer l\'utilisateur',
+      `Êtes-vous sûr de vouloir supprimer définitivement l'utilisateur "${u.fullName || u.full_name}" ? Cette action est irréversible.`,
+      async () => {
+        closeConfirm()
+        setTogglingUserId(u.id)
+        try {
+          const res = await apiFetch('/api/users/' + u.id, { method: 'DELETE' })
+          if (res.ok) { showToast('Utilisateur supprimé avec succès.'); loadUsers() }
+          else { try { const d = await res.json(); showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error') } catch { showToast('Erreur serveur.', 'error') } }
+        } catch { showToast('Erreur serveur.', 'error') }
+        setTogglingUserId(null)
+      }
+    )
   }
 
   const filteredUsers = useMemo(() => {
@@ -943,6 +967,7 @@ function DashboardPage() {
         else if (Array.isArray(d)) setAdminApps(d.map(transformApplication))
       })
       .catch(() => showToast('Erreur lors du chargement des applications.', 'error'))
+      .finally(() => setAdminAppsLoaded(true))
   }
 
   const filteredAdminApps = useMemo(() => adminApps.filter(a => {
@@ -1091,6 +1116,7 @@ function DashboardPage() {
         }).catch(() => setOrgAdmins(admins))
       })
       .catch(() => showToast('Erreur lors du chargement des administrateurs.', 'error'))
+      .finally(() => setOrgAdminsLoaded(true))
   }
 
   const filteredOrgAdmins = orgAdmins.filter(u => {
@@ -1153,6 +1179,23 @@ function DashboardPage() {
     }
   }
 
+  const deleteOrgAdmin = async (u) => {
+    openConfirm(
+      'Supprimer l\'administrateur',
+      `Êtes-vous sûr de vouloir supprimer définitivement l'administrateur "${u.fullName || u.full_name}" ? Cette action est irréversible.`,
+      async () => {
+        closeConfirm()
+        setTogglingUserId(u.id) // using togglingUserId to disable buttons during delete
+        try {
+          const res = await apiFetch('/api/users/' + u.id, { method: 'DELETE' })
+          if (res.ok) { showToast('Administrateur supprimé avec succès.'); loadOrgAdmins() }
+          else { try { const d = await res.json(); showToast('Erreur: ' + (d.error || d.message || 'Échec'), 'error') } catch { showToast('Erreur serveur.', 'error') } }
+        } catch { showToast('Erreur serveur.', 'error') }
+        setTogglingUserId(null)
+      }
+    )
+  }
+
   /* ══════════════════════════════════════════════
      GLOBAL_ADMIN — Manage Organizations
   ══════════════════════════════════════════════ */
@@ -1183,6 +1226,7 @@ function DashboardPage() {
           })
       })
       .catch(() => showToast('Erreur lors du chargement des organisations.', 'error'))
+      .finally(() => setOrgMgmtLoaded(true))
   }
 
   const openOrgMgmtForm = (org = null) => {
@@ -1919,8 +1963,8 @@ function DashboardPage() {
                               <tr><th>Nom</th><th>Code</th><th>Statut</th><th>Organisation</th><th>Hébergement</th></tr>
                             </thead>
                             <tbody>
-                              {allApps.length === 0
-                                ? <tr><td colSpan="5" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>⏳ Chargement des applications...</td></tr>
+                              {!appsLoaded
+                                ? <tr><td colSpan="5" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}><span className="page-spinner"></span> Chargement des applications...</td></tr>
                                 : sorted.length === 0
                                   ? <tr><td colSpan="5" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>Aucune application trouvée.</td></tr>
                                   : sorted.map(app => (
@@ -1940,21 +1984,30 @@ function DashboardPage() {
                     }
                     return (
                       <div className="cards-grid">
-                        {allApps.length === 0 && <div className="empty-state"><div className="empty-state-icon">⏳</div><div className="empty-state-text">Chargement des applications...</div></div>}
+                        {!appsLoaded && <div className="empty-state"><div className="empty-state-icon"><span className="page-spinner" style={{marginRight: 0, width: '40px', height: '40px'}}></span></div><div className="empty-state-text">Chargement des applications...</div></div>}
                         {sorted.map(app => {
                           const orgName2 = app.organization ? app.organization.name : '—'
-                          const depsCount = app.dependencies ? app.dependencies.split('\n').filter(Boolean).length : 0
+                          const depsCount = allDeps.filter(d => d.sourceApplicationId === app.id || d.targetApplicationId === app.id).length
                           return (
-                            <div key={app.id}                           onClick={() => showAppDetail(app.id)} className="card card-hover" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                <AppLogo src={app.logoUrl} alt={app.name} size={56} />
+                            <div key={app.id} onClick={() => showAppDetail(app.id)} className="card card-hover" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px', position: 'relative' }}>
+                              <div style={{ position: 'absolute', top: '20px', right: '20px' }}>
                                 <span className={`tag tag-${(app.status || '').toLowerCase() === 'active' ? 'active' : (app.status || '').toLowerCase() === 'maintenance' ? 'maintenance' : 'inactive'}`}>{statusLabel(app.status)}</span>
                               </div>
-                              <div style={{ fontWeight: 800, color: 'var(--gray-900)', fontSize: '1.15rem', lineHeight: 1.3 }}>{app.name || '—'}</div>
-                              <div style={{ color: 'var(--gray-600)', fontSize: '0.9rem', lineHeight: 1.5, flex: 1 }}>{app.description ? (app.description.length > 80 ? app.description.substring(0, 80) + '…' : app.description) : '—'}</div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', borderTop: '1px solid var(--gray-200)', paddingTop: '14px' }}>
-                                <span style={{ fontSize: '0.85rem', color: 'var(--gray-600)', fontWeight: 600 }}>{orgName2}</span>
-                                <span style={{ fontSize: '0.8rem', color: 'var(--gray-500)', background: 'var(--gray-100)', padding: '4px 10px', borderRadius: 'var(--radius-sm)', fontWeight: 600 }}>{depsCount} dép.</span>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '8px' }}>
+                                <AppLogo src={app.logoUrl} alt={app.name} size={64} />
+                                <div style={{ fontWeight: 800, color: 'var(--gray-900)', fontSize: '1.2rem', lineHeight: 1.2, wordBreak: 'break-word' }}>{app.name || '—'}</div>
+                              </div>
+                              <div style={{ color: 'var(--gray-600)', fontSize: '0.95rem', lineHeight: 1.5, flex: 1, marginTop: '4px' }}>{app.description ? (app.description.length > 80 ? app.description.substring(0, 80) + '…' : app.description) : '—'}</div>
+                              <div style={{ fontSize: '0.9rem', color: 'var(--gray-500)' }}>Démarrage : {app.start_date || '—'}</div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', borderTop: '1px solid #f1f5f9', paddingTop: '14px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#eff6ff', padding: '6px 12px', borderRadius: '8px', border: '1px solid #bfdbfe' }}>
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4"/></svg>
+                                  <span style={{ fontSize: '0.9rem', color: '#1e3a8a', fontWeight: 800 }}>{orgName2}</span>
+                                </div>
+                                <span style={{ fontSize: '0.85rem', color: '#334155', background: '#f8fafc', padding: '6px 12px', borderRadius: '8px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid #e2e8f0', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                                  {depsCount} Dépendance{depsCount !== 1 ? 's' : ''} 
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                                </span>
                               </div>
                             </div>
                           )
@@ -2100,12 +2153,12 @@ function DashboardPage() {
                           <DependencyGraph currentApp={selectedApp} apps={allApps} dependencies={allDeps} />
                         ) : (
                           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px', overflowY: 'auto', padding: '8px' }}>
-                            {allDeps.filter(d => d.source_app_id === selectedApp.id || d.target_app_id === selectedApp.id).length === 0 ? (
+                            {allDeps.filter(d => d.sourceApplicationId === selectedApp.id || d.targetApplicationId === selectedApp.id).length === 0 ? (
                               <div style={{ color: 'var(--gray-500)', fontSize: '0.95rem', padding: '20px', textAlign: 'center' }}>Aucune dépendance enregistrée.</div>
                             ) : (
-                              allDeps.filter(d => d.source_app_id === selectedApp.id || d.target_app_id === selectedApp.id).map(dep => {
-                                const isSource = dep.source_app_id === selectedApp.id;
-                                const otherAppId = isSource ? dep.target_app_id : dep.source_app_id;
+                              allDeps.filter(d => d.sourceApplicationId === selectedApp.id || d.targetApplicationId === selectedApp.id).map(dep => {
+                                const isSource = dep.sourceApplicationId === selectedApp.id;
+                                const otherAppId = isSource ? dep.targetApplicationId : dep.sourceApplicationId;
                                 const otherApp = allApps.find(a => a.id === otherAppId);
                                 if (!otherApp) return null;
                                 
@@ -2189,8 +2242,8 @@ function DashboardPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {allUsers.length === 0
-                      ? <tr><td colSpan={isOrgAdmin ? "6" : "7"} style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>⏳ Chargement des utilisateurs...</td></tr>
+                    {!usersLoaded
+                      ? <tr><td colSpan={isOrgAdmin ? "6" : "7"} style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}><span className="page-spinner"></span> Chargement des utilisateurs...</td></tr>
                       : filteredUsers.length === 0
                         ? <tr><td colSpan={isOrgAdmin ? "6" : "7"} style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>Aucun utilisateur trouvé.</td></tr>
                         : filteredUsers.map(u => {
@@ -2220,6 +2273,15 @@ function DashboardPage() {
                                       style={{ background: isActive ? 'var(--red-light)' : '#e8f5e9', color: isActive ? 'var(--red)' : 'var(--green)', border: '1px solid ' + (isActive ? 'var(--red)' : 'var(--green)'), padding: '4px 8px', fontSize: '0.72rem', fontWeight: 700, cursor: togglingUserId === u.id ? 'not-allowed' : 'pointer', opacity: togglingUserId === u.id ? 0.6 : 1 }}
                                       onClick={() => toggleBlockOrgUser(u)}
                                     >{togglingUserId === u.id ? <><span className="btn-spinner"></span>...</> : (isActive ? 'Bloquer' : 'Débloquer')}</button>
+                                    <button
+                                      className="btn btn-sm"
+                                      disabled={togglingUserId === u.id}
+                                      style={{ background: 'transparent', color: 'var(--red)', border: 'none', padding: '4px', borderRadius: 'var(--radius-sm)', cursor: togglingUserId === u.id ? 'not-allowed' : 'pointer', opacity: togglingUserId === u.id ? 0.6 : 1, display: 'flex', alignItems: 'center' }}
+                                      onClick={() => deleteOrgUser(u)}
+                                      title="Supprimer l'utilisateur"
+                                    >
+                                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                    </button>
                                   </div>
                                 ) : (
                                   <button onClick={() => alert(`Nom: ${u.fullName || u.full_name || '-'}\nEmail: ${u.email || '-'}\nRôle: ${u.role || '-'}\nOrg: ${uOrgName}\nPermission: ${u.permission || '—'}`)} className="btn btn-ghost btn-sm">Voir</button>
@@ -2255,27 +2317,48 @@ function DashboardPage() {
                     <div className="filters-bar">
                       <input type="text" className="form-control" placeholder="Rechercher une organisation..." value={orgMgmtFilter} onChange={(e) => setOrgMgmtFilter(e.target.value)} />
                     </div>
-                    <div className="cards-grid">
-                      {allOrgsAdmin.length === 0 && <div className="empty-state"><div className="empty-state-icon">⏳</div><div className="empty-state-text">Chargement des organisations...</div></div>}
-                      {(allOrgsAdmin.filter(o => !orgMgmtFilter || o.name.toLowerCase().includes(orgMgmtFilter.toLowerCase()) || (o.description || '').toLowerCase().includes(orgMgmtFilter.toLowerCase()))).length === 0 && allOrgsAdmin.length > 0 && <div className="empty-state"><div className="empty-state-icon">🔍</div><div className="empty-state-text">Aucune organisation trouvée.</div></div>}
-                      {allOrgsAdmin.filter(o => !orgMgmtFilter || o.name.toLowerCase().includes(orgMgmtFilter.toLowerCase()) || (o.description || '').toLowerCase().includes(orgMgmtFilter.toLowerCase())).map(org => (
-                        <div key={org.id} onClick={() => showOrgMgmtDetail(org.id)} className="card card-hover" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px', position: 'relative' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8a6d00" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                            <span className="tag tag-maintenance">{(org.apps || []).length} app{(org.apps || []).length > 1 ? 's' : ''}</span>
-                          </div>
-                          <div style={{ fontWeight: 800, color: 'var(--gray-900)', fontSize: '1.15rem', lineHeight: 1.3 }}>{org.name}</div>
-                          <div style={{ color: 'var(--gray-600)', fontSize: '0.9rem', lineHeight: 1.5, flex: 1 }}>{(org.description || '').length > 100 ? org.description.substring(0, 100) + '…' : (org.description || '')}</div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', borderTop: '1px solid var(--gray-200)', paddingTop: '14px' }}>
-                            <span style={{ fontSize: '0.85rem', color: 'var(--gray-600)', fontWeight: 600 }}>{(org.apps || []).length} application{(org.apps || []).length > 1 ? 's' : ''}</span>
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                              <button className="btn btn-ghost btn-sm" style={{ padding: '4px 8px' }} onClick={(e) => { e.stopPropagation(); openOrgMgmtForm(org) }}>Modifier</button>
-                              <button className="btn btn-sm" style={{ background: 'var(--red-light)', color: 'var(--red)', border: '1px solid var(--red)', padding: '4px 8px', fontSize: '0.78rem' }} onClick={(e) => { e.stopPropagation(); deleteOrgMgmt(org) }}>Supprimer</button>
-                              <span style={{ fontSize: '0.82rem', color: 'var(--green)', fontWeight: 700, marginLeft: '4px' }}>Voir &rarr;</span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px', flex: 1, overflowY: 'auto', paddingBottom: '20px' }}>
+                      {!orgMgmtLoaded && <div className="empty-state" style={{ width: '100%' }}><div className="empty-state-icon"><span className="page-spinner" style={{marginRight: 0, width: '40px', height: '40px'}}></span></div><div className="empty-state-text">Chargement des organisations...</div></div>}
+                      {(allOrgsAdmin.filter(o => !orgMgmtFilter || o.name.toLowerCase().includes(orgMgmtFilter.toLowerCase()) || (o.description || '').toLowerCase().includes(orgMgmtFilter.toLowerCase()))).length === 0 && allOrgsAdmin.length > 0 && <div className="empty-state" style={{ width: '100%' }}><div className="empty-state-icon">🔍</div><div className="empty-state-text">Aucune organisation trouvée.</div></div>}
+                      {allOrgsAdmin.filter(o => !orgMgmtFilter || o.name.toLowerCase().includes(orgMgmtFilter.toLowerCase()) || (o.description || '').toLowerCase().includes(orgMgmtFilter.toLowerCase())).map(org => {
+                        const appCount = (org.apps || []).length
+                        return (
+                          <div key={org.id} onClick={() => showOrgMgmtDetail(org.id)} className="card card-hover" style={{ flex: '1 1 310px', maxWidth: '400px', background: 'white', borderRadius: '18px', padding: '20px', boxShadow: '0 8px 22px rgba(0, 0, 0, 0.08)', display: 'flex', flexDirection: 'column', cursor: 'pointer' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                              <div style={{ color: '#8b7644' }}>
+                                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                              </div>
+                              <div style={{ background: '#f7efdb', color: '#6d5c2e', padding: '6px 12px', borderRadius: '20px', fontSize: '13px', fontWeight: 600 }}>
+                                {appCount} app{appCount !== 1 ? 's' : ''}
+                              </div>
+                            </div>
+
+                            <div style={{ marginTop: '16px', flex: 1 }}>
+                              <h2 style={{ fontSize: '24px', fontWeight: 800, color: '#111', wordBreak: 'break-word', margin: 0, lineHeight: 1.2 }}>{org.name}</h2>
+                              <p style={{ marginTop: '8px', fontSize: '15px', color: '#666', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'break-word', margin: 0, lineHeight: 1.5 }}>
+                                {org.description || 'Aucune description'}
+                              </p>
+                            </div>
+
+                            <hr style={{ margin: '20px 0 16px 0', border: 'none', borderTop: '1px solid #e5e7eb' }} />
+
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                              <button onClick={(e) => { e.stopPropagation(); showOrgMgmtDetail(org.id) }} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', fontSize: '14px', color: 'white', borderRadius: '30px', background: 'linear-gradient(90deg, #1c57b6, #2b8bf5)', fontWeight: 600, border: 'none', cursor: 'pointer', transition: 'all 0.2s', boxShadow: '0 4px 10px rgba(28, 87, 182, 0.3)' }}>
+                                Voir <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                              </button>
+
+                              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                                <button onClick={(e) => { e.stopPropagation(); openOrgMgmtForm(org) }} style={{ padding: '6px 12px', fontSize: '13px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '25px', color: '#475569', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s' }}>
+                                  Modifier
+                                </button>
+                                <button onClick={(e) => { e.stopPropagation(); deleteOrgMgmt(org) }} style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px', color: '#be123c', background: 'transparent', fontWeight: 600, border: 'none', cursor: 'pointer', transition: 'all 0.2s' }}>
+                                  Supprimer <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                </button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
                   </div>
                 ) : orgMgmtView === 'detail' && orgMgmtSelectedOrg ? (
@@ -2301,19 +2384,36 @@ function DashboardPage() {
                       </div>
                       <div className="detail-section">
                         <div className="detail-section-title">Applications de l'organisation</div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '12px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '16px' }}>
                           {(orgMgmtSelectedOrg.apps || []).length === 0
                             ? <span style={{ color: 'var(--gray-500)', fontSize: '0.9rem' }}>Aucune application enregistrée.</span>
                             : orgMgmtSelectedOrg.apps.map(app => (
-                              <div key={app.id} onClick={() => { showAdminAppDetail(app.id); setCurrentSection('manage-applications') }} className="card card-hover" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px', cursor: 'pointer' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <span style={{ fontWeight: 700, color: 'var(--gray-900)', fontSize: '0.95rem' }}>{app.name || '—'}</span>
-                                  <span className={`tag tag-${(app.status || '').toLowerCase() === 'active' ? 'active' : (app.status || '').toLowerCase() === 'maintenance' ? 'maintenance' : 'inactive'}`} style={{ fontSize: '0.72rem' }}>{statusLabel(app.status)}</span>
+                              <div key={app.id} onClick={() => { showAdminAppDetail(app.id); setCurrentSection('manage-applications') }} className="card card-hover" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px', position: 'relative', cursor: 'pointer' }}>
+                                <div style={{ position: 'absolute', top: '20px', right: '20px' }}>
+                                  <span className={`tag tag-${(app.status || '').toLowerCase() === 'active' ? 'active' : (app.status || '').toLowerCase() === 'maintenance' ? 'maintenance' : 'inactive'}`}>{statusLabel(app.status)}</span>
                                 </div>
-                                <div style={{ color: 'var(--gray-600)', fontSize: '0.82rem', lineHeight: 1.4 }}>{app.description ? (app.description.length > 80 ? app.description.substring(0, 80) + '…' : app.description) : '—'}</div>
-                                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
-                                  <span className="tech-tag" style={{ background: 'var(--gold-light)', color: '#8a6d00', border: 'none' }}>v{app.version || '1.0'}</span>
-                                  <span className="tech-tag" style={{ background: 'var(--gold-light)', color: '#8a6d00', border: 'none' }}>{app.criticality || '—'}</span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '8px' }}>
+                                  {app.logoUrl
+                                    ? <img src={app.logoUrl} alt="" style={{ width: 64, height: 64, borderRadius: 12, objectFit: 'cover', flexShrink: 0 }} />
+                                    : <div style={{ width: 64, height: 64, borderRadius: 12, background: 'var(--green-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
+                                      </div>}
+                                  <div style={{ fontWeight: 800, color: 'var(--gray-900)', fontSize: '1.2rem', lineHeight: 1.2, wordBreak: 'break-word' }}>{app.name || '—'}</div>
+                                </div>
+                                <div style={{ color: 'var(--gray-600)', fontSize: '0.95rem', lineHeight: 1.5, flex: 1, marginTop: '4px' }}>{app.description ? (app.description.length > 80 ? app.description.substring(0, 80) + '…' : app.description) : '—'}</div>
+                                <div style={{ fontSize: '0.9rem', color: 'var(--gray-500)' }}>Démarrage : {app.start_date || '—'}</div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', borderTop: '1px solid #f1f5f9', paddingTop: '14px', flexWrap: 'wrap', gap: '10px' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#eff6ff', padding: '6px 12px', borderRadius: '8px', border: '1px solid #bfdbfe' }}>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4"/></svg>
+                                    <span style={{ fontSize: '0.9rem', color: '#1e3a8a', fontWeight: 800 }}>{orgMgmtSelectedOrg.name}</span>
+                                  </div>
+                                  <span style={{ fontSize: '0.85rem', color: '#334155', background: '#f8fafc', padding: '6px 12px', borderRadius: '8px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid #e2e8f0', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                                    {(() => {
+                                      const depsCount = allDeps.filter(d => d.sourceApplicationId === app.id || d.targetApplicationId === app.id).length;
+                                      return `${depsCount} Dépendance${depsCount !== 1 ? 's' : ''}`;
+                                    })()} 
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                                  </span>
                                 </div>
                               </div>
                             ))
@@ -2407,17 +2507,30 @@ function DashboardPage() {
                           {sorted.length === 0 && <div className="empty-state"><div className="empty-state-icon">🔍</div><div className="empty-state-text">Aucune application trouvée pour votre organisation.</div></div>}
                           {sorted.map(app => {
                             const oOrgName = app.organization ? app.organization.name : '—'
+                            const depsCount = allDeps.filter(d => d.sourceApplicationId === app.id || d.targetApplicationId === app.id).length
                             return (
                               <div key={app.id} onClick={() => showOrgAppDetail(app.id)} className="card card-hover" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px', position: 'relative' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                  <AppLogo src={app.logoUrl} alt={app.name} size={56} />
+                                <div style={{ position: 'absolute', top: '20px', right: '20px' }}>
                                   <span className={`tag tag-${(app.status || '').toLowerCase() === 'active' ? 'active' : (app.status || '').toLowerCase() === 'maintenance' ? 'maintenance' : 'inactive'}`}>{statusLabel(app.status)}</span>
                                 </div>
-                                <div style={{ fontWeight: 800, color: 'var(--gray-900)', fontSize: '1.15rem', lineHeight: 1.3 }}>{app.name || '—'}</div>
-                                <div style={{ color: 'var(--gray-600)', fontSize: '0.9rem', lineHeight: 1.5, flex: 1 }}>{app.description ? (app.description.length > 80 ? app.description.substring(0, 80) + '…' : app.description) : '—'}</div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', borderTop: '1px solid var(--gray-200)', paddingTop: '14px' }}>
-                                  <span style={{ fontSize: '0.85rem', color: 'var(--gray-600)', fontWeight: 600 }}>{oOrgName}</span>
-                                  {isOrgAdmin && <button onClick={(e) => { e.stopPropagation(); showOrgAppForm(app.id) }} className="btn btn-ghost btn-sm">Éditer</button>}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '8px' }}>
+                                  <AppLogo src={app.logoUrl} alt={app.name} size={64} />
+                                  <div style={{ fontWeight: 800, color: 'var(--gray-900)', fontSize: '1.2rem', lineHeight: 1.2, wordBreak: 'break-word' }}>{app.name || '—'}</div>
+                                </div>
+                                <div style={{ color: 'var(--gray-600)', fontSize: '0.95rem', lineHeight: 1.5, flex: 1, marginTop: '4px' }}>{app.description ? (app.description.length > 80 ? app.description.substring(0, 80) + '…' : app.description) : '—'}</div>
+                                <div style={{ fontSize: '0.9rem', color: 'var(--gray-500)' }}>Démarrage : {app.start_date || '—'}</div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', borderTop: '1px solid #f1f5f9', paddingTop: '14px' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#eff6ff', padding: '6px 12px', borderRadius: '8px', border: '1px solid #bfdbfe' }}>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4"/></svg>
+                                    <span style={{ fontSize: '0.9rem', color: '#1e3a8a', fontWeight: 800 }}>{oOrgName}</span>
+                                  </div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                    <span style={{ fontSize: '0.85rem', color: '#334155', background: '#f8fafc', padding: '6px 12px', borderRadius: '8px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid #e2e8f0', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                                      {depsCount} Dépendance{depsCount !== 1 ? 's' : ''} 
+                                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                                    </span>
+                                    {isOrgAdmin && <button onClick={(e) => { e.stopPropagation(); showOrgAppForm(app.id) }} className="btn btn-ghost btn-sm" style={{ padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', fontWeight: 600, color: '#475569' }}>Éditer</button>}
+                                  </div>
                                 </div>
                               </div>
                             )
@@ -2644,7 +2757,7 @@ function DashboardPage() {
                                 </tr>
                               </thead>
                               <tbody>
-                                {adminApps.length === 0
+                                {!adminAppsLoaded
                                   ? <tr><td colSpan="7" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>⏳ Chargement des applications...</td></tr>
                                   : sorted.length === 0
                                     ? <tr><td colSpan="7" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>Aucune application trouvée.</td></tr>
@@ -2696,17 +2809,30 @@ function DashboardPage() {
                           {sorted.length === 0 && <div className="empty-state"><div className="empty-state-icon">🔍</div><div className="empty-state-text">Aucune application trouvée.</div></div>}
                           {sorted.map(app => {
                             const oName = app.organization ? app.organization.name : '—'
+                            const depsCount = allDeps.filter(d => d.sourceApplicationId === app.id || d.targetApplicationId === app.id).length
                             return (
                               <div key={app.id} onClick={() => showAdminAppDetail(app.id)} className="card card-hover" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px', position: 'relative' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                  <AppLogo src={app.logoUrl} alt={app.name} size={56} />
+                                <div style={{ position: 'absolute', top: '20px', right: '20px' }}>
                                   <span className={`tag tag-${(app.status || '').toLowerCase() === 'active' ? 'active' : (app.status || '').toLowerCase() === 'maintenance' ? 'maintenance' : 'inactive'}`}>{statusLabel(app.status)}</span>
                                 </div>
-                                <div style={{ fontWeight: 800, color: 'var(--gray-900)', fontSize: '1.15rem', lineHeight: 1.3 }}>{app.name || '—'}</div>
-                                <div style={{ color: 'var(--gray-600)', fontSize: '0.9rem', lineHeight: 1.5, flex: 1, minHeight: 0 }}>{app.description ? (app.description.length > 80 ? app.description.substring(0, 80) + '…' : app.description) : '—'}</div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', borderTop: '1px solid var(--gray-200)', paddingTop: '14px' }}>
-                                  <span style={{ fontSize: '0.85rem', color: 'var(--gray-600)', fontWeight: 600 }}>{oName}</span>
-                                  <button onClick={(e) => { e.stopPropagation(); openAdminAppForm(app) }} className="btn btn-ghost btn-sm">Éditer</button>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '8px' }}>
+                                  <AppLogo src={app.logoUrl} alt={app.name} size={64} />
+                                  <div style={{ fontWeight: 800, color: 'var(--gray-900)', fontSize: '1.2rem', lineHeight: 1.2, wordBreak: 'break-word' }}>{app.name || '—'}</div>
+                                </div>
+                                <div style={{ color: 'var(--gray-600)', fontSize: '0.95rem', lineHeight: 1.5, flex: 1, minHeight: 0, marginTop: '4px' }}>{app.description ? (app.description.length > 80 ? app.description.substring(0, 80) + '…' : app.description) : '—'}</div>
+                                <div style={{ fontSize: '0.9rem', color: 'var(--gray-500)' }}>Démarrage : {app.start_date || '—'}</div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', borderTop: '1px solid #f1f5f9', paddingTop: '14px' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#eff6ff', padding: '6px 12px', borderRadius: '8px', border: '1px solid #bfdbfe' }}>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4"/></svg>
+                                    <span style={{ fontSize: '0.9rem', color: '#1e3a8a', fontWeight: 800 }}>{oName}</span>
+                                  </div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                    <span style={{ fontSize: '0.85rem', color: '#334155', background: '#f8fafc', padding: '6px 12px', borderRadius: '8px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid #e2e8f0', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                                      {depsCount} Dépendance{depsCount !== 1 ? 's' : ''} 
+                                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                                    </span>
+                                    <button onClick={(e) => { e.stopPropagation(); openAdminAppForm(app) }} className="btn btn-ghost btn-sm" style={{ padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', fontWeight: 600, color: '#475569' }}>Éditer</button>
+                                  </div>
                                 </div>
                               </div>
                             )
@@ -2952,8 +3078,8 @@ function DashboardPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {orgAdmins.length === 0
-                          ? <tr><td colSpan="7" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>⏳ Chargement...</td></tr>
+                        {!orgAdminsLoaded
+                          ? <tr><td colSpan="7" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}><span className="page-spinner"></span> Chargement...</td></tr>
                           : filteredOrgAdmins.length === 0
                             ? <tr><td colSpan="7" style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>Aucun admin trouvé.</td></tr>
                             : filteredOrgAdmins.map(u => {
@@ -2985,6 +3111,15 @@ function DashboardPage() {
                                         onClick={() => toggleBlockOrgAdmin(u)}
                                       >
                                         {togglingUserId === u.id ? <><span className="btn-spinner"></span>...</> : (isActive ? 'Bloquer' : 'Débloquer')}
+                                      </button>
+                                      <button
+                                        className="btn btn-sm"
+                                        disabled={togglingUserId === u.id}
+                                        style={{ background: 'transparent', color: 'var(--red)', border: 'none', padding: '5px 8px', borderRadius: 'var(--radius-sm)', fontWeight: 600, cursor: togglingUserId === u.id ? 'not-allowed' : 'pointer', fontSize: '0.78rem', opacity: togglingUserId === u.id ? 0.6 : 1, display: 'flex', alignItems: 'center', gap: '4px' }}
+                                        onClick={() => deleteOrgAdmin(u)}
+                                        title="Supprimer l'administrateur"
+                                      >
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
                                       </button>
                                     </div>
                                   </td>
@@ -3025,7 +3160,7 @@ function DashboardPage() {
               </div>
               <div className="notif-list">
                 {notifLoading
-                  ? <div style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>⏳ Chargement des notifications...</div>
+                  ? <div style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}><span className="page-spinner"></span> Chargement des notifications...</div>
                   : filteredNotifs.length === 0
                     ? <div style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>Aucune notification.</div>
                     : filteredNotifs.map((n, i) => {
@@ -3079,7 +3214,7 @@ function DashboardPage() {
               {msgView === 'inbox' && (
                 <div className="notif-list">
                   {msgLoading
-                    ? <div style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>⏳ Chargement...</div>
+                    ? <div style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}><span className="page-spinner"></span> Chargement...</div>
                     : inboxItems.length === 0
                       ? <div style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>Aucun message reçu.</div>
                       : inboxItems.map((m, i) => {
@@ -3120,7 +3255,7 @@ function DashboardPage() {
               {msgView === 'sent' && (
                 <div className="notif-list">
                   {msgLoading
-                    ? <div style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>⏳ Chargement...</div>
+                    ? <div style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}><span className="page-spinner"></span> Chargement...</div>
                     : sentItems.length === 0
                       ? <div style={{ padding: '40px', textAlign: 'center', color: 'var(--gray-500)' }}>Aucun message envoyé.</div>
                       : sentItems.map((m, i) => {
