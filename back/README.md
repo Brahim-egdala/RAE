@@ -75,6 +75,7 @@ jackson-databind                        # Serialisation JSON
 - **PostgreSQL** - Base de donnees Supabase (ou locale)
 - **Keycloak** - Serveur d'identite sur `http://localhost:8080`
 - **Port 8600** disponible
+- **Docker** (optionnel, pour le deploiement container)
 
 ---
 
@@ -113,11 +114,17 @@ http://localhost:8600
 
 | Role | Email | Mot de passe |
 |------|-------|--------------|
-| Admin Global | `admin@rae.gov.mr` | `Admin123!` |
+| Admin Global | `globaladmin@test.com` | `123456` |
 | Admin Organisation | `adminorg@test.com` | `Password123!` |
 | Utilisateur | `user@test.com` | `Password123!` |
 
-> **Note** : Le mot de passe admin peut etre defini via la variable d'environnement `$ADMIN_PASSWORD`.
+### Base de donnees (Supabase)
+
+| Parametre | Valeur |
+|-----------|--------|
+| **Utilisateur** | `24038@supnum.mr` |
+| **Mot de passe** | `24068Supnum` |
+| **Entreprise** | `ministere de tes` |
 
 ---
 
@@ -595,14 +602,16 @@ Tables independantes :
 
 | Parametre | Valeur |
 |-----------|--------|
-| URL | `http://localhost:8080` |
+| URL (local) | `http://localhost:8080` |
+| URL (Docker) | `http://keycloak:8080` |
 | Realm | `rae` |
 | Client ID (frontend) | `rae-frontend` |
 | Client ID (admin) | `admin-cli` |
 | Admin username | `admin` |
 | Admin password | `admin` |
-| Issuer URI | `http://localhost:8080/realms/rae` |
-| JWK Set URI | `http://localhost:8080/realms/rae/protocol/openid-connect/certs` |
+| Issuer URI (local) | `http://localhost:8080/realms/rae` |
+| Issuer URI (Docker) | `http://localhost:8080/realms/rae` (JWT valider via issuer local) |
+| JWK Set URI (Docker) | `http://keycloak:8080/realms/rae/protocol/openid-connect/certs` |
 
 ### Headers de securite (SecurityHeadersFilter)
 
@@ -695,7 +704,7 @@ Cache-Control: no-store, max-age=0
 
 Le `DataInitializer` cree automatiquement au premier demarrage :
 
-- **1 Admin** : `admin@rae.gov.mr` / `Admin123!`
+- **1 Admin** : `globaladmin@test.com` / `123456`
 - **8 Systemes d'exploitation** : Windows Server 2019/2022, Ubuntu 22.04/24.04, RHEL 8/9, Debian 12, macOS Sonoma
 - **12 Technologies** : Java, Spring Boot, Angular, React, Vue.js, PostgreSQL, MySQL, Docker, Kubernetes, Python, Node.js, .NET
 - **6 Types de dependances** : API REST, Base de donnees, Service LDAP, Message Queue, Authentification, Stockage Fichier
@@ -774,6 +783,49 @@ curl -H "Authorization: Bearer <token>" http://localhost:8600/api/applications
 # Voir les logs
 tail -f server.log
 ```
+
+---
+
+## Deploiement Docker
+
+Le backend peut etre construit et lance via Docker. Utiliser le fichier `docker-compose.full.yml` a la racine du projet (inclus Keycloak + Backend + Frontend).
+
+### Construire l'image Docker
+
+```bash
+docker build -t rae-backend ./back
+```
+
+### Lancer le backend seul avec Docker
+
+```bash
+docker run -d --name rae-backend -p 8600:8600 \
+  -e SPRING_PROFILES_ACTIVE=dev \
+  -e SPRING_DATASOURCE_URL=jdbc:postgresql://aws-0-eu-west-1.pooler.supabase.com:5432/postgres \
+  -e SPRING_DATASOURCE_USERNAME=postgres.zurehijvoununirfrgut \
+  -e SPRING_DATASOURCE_PASSWORD=24068Supnum \
+  -e KEYCLOAK_ADMIN_URL=http://host.docker.internal:8080 \
+  -v uploads-data:/app/uploads \
+  rae-backend
+```
+
+### Lancer la stack complete (recommande)
+
+```bash
+# Depuis la racine du projet
+docker compose -f docker-compose.full.yml up --build
+```
+
+> **Pas besoin de Docker Hub.** Tout est construit localement.
+
+### Variables d'environnement Docker
+
+| Variable | Valeur (Docker) | Valeur (local) |
+|----------|----------------|----------------|
+| `SPRING_PROFILES_ACTIVE` | `dev` | `dev` |
+| `KEYCLOAK_ADMIN_URL` | `http://keycloak:8080` | `http://localhost:8080` |
+| `APP_KEYCLOAK_JWK_URI` | `http://keycloak:8080/realms/rae/protocol/openid-connect/certs` | `http://localhost:8080/realms/rae/protocol/openid-connect/certs` |
+| `APP_UPLOAD_DIR` | `./uploads` | `./uploads` |
 
 ---
 

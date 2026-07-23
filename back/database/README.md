@@ -41,6 +41,8 @@ gouvernementales de la Republique Islamique de Mauritanie.
 | **User** | `postgres.zurehijvoununirfrgut` |
 | **Password** | `24068Supnum` |
 | **Schema** | `public` |
+| **Utilisateur (login)** | `24038@supnum.mr` |
+| **Entreprise** | `ministere de tes` |
 
 ### URL de connexion JDBC (pour le backend)
 
@@ -576,7 +578,7 @@ Le `DataInitializer` du backend cree automatiquement les donnees suivantes au pr
 
 | ID | Nom | Email | Role | Permission |
 |----|-----|-------|------|------------|
-| 1 | Admin Global | `admin@rae.gov.mr` | GLOBAL_ADMIN | FULL_ACCESS |
+| 1 | Admin Global | `globaladmin@test.com` | GLOBAL_ADMIN | FULL_ACCESS |
 | 2 | Admin Org Test | `adminorg@test.com` | ORGANIZATION_ADMIN | VIEW_AND_EDIT |
 | 3 | User Test | `user@test.com` | USER | VIEW_AND_EDIT |
 

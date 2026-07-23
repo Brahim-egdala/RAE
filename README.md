@@ -77,22 +77,35 @@
 
 ## 3. Démarrage rapide
 
-Pour les impatients qui veulent tout lancer en une commande :
+### Avec Docker (recommandé)
+
+> **Besoin de Docker Hub ?** Non. Tout est construit localement avec `docker compose`.
+> Il vous suffit d'avoir **Docker** et **Docker Compose** installes sur votre PC.
 
 ```bash
-# Cloner et lancer
+# Cloner le projet
 git clone <url-du-depot> referentiel_des_applications_de_etat
 cd referentiel_des_applications_de_etat
 
-# Lancer avec Docker (Keycloak + Backend + Frontend)
+# Lancer tout (Keycloak + Backend + Frontend) en une seule commande
 docker compose -f docker-compose.full.yml up --build
 
-# Accéder à l'application
-# Frontend : http://localhost:3000
-# Keycloak : http://localhost:8080 (admin/admin)
+# Arreter tout
+docker compose -f docker-compose.full.yml down
 ```
 
-Si vous préférez une installation locale sans Docker, suivez les étapes détaillées ci-dessous.
+> **Premiere fois ?** Le build Docker prend 2-3 minutes. Les images sont construites
+> localement (pas besoin de Docker Hub).
+
+**Acces apres demarrage :**
+
+| Service | URL | Description |
+|---------|-----|-------------|
+| Frontend | `http://localhost:3000/react/` | Application RAE |
+| Keycloak | `http://localhost:8080/admin` | Console admin Keycloak (admin/admin) |
+| Backend API | `http://localhost:8600/api/` | API REST |
+
+Si vous preferez une installation locale sans Docker, suivez les etapes detaillees ci-dessous.
 
 ---
 
@@ -105,19 +118,21 @@ git clone <url-du-depot> referentiel_des_applications_de_etat
 cd referentiel_des_applications_de_etat
 ```
 
-### 4.2 Configuration de la base de données
+### 4.2 Configuration de la base de donnees
 
-Le projet utilise une base de données **Supabase PostgreSQL** hébergée sur AWS.
+Le projet utilise une base de donnees **Supabase PostgreSQL** hebergee sur AWS.
 
-| Paramètre | Valeur |
+| Parametre | Valeur |
 |-----------|--------|
-| **Hôte** | `aws-0-eu-west-1.pooler.supabase.com` |
+| **Hote** | `aws-0-eu-west-1.pooler.supabase.com` |
 | **Port** | `5432` |
 | **Base** | `postgres` |
 | **Utilisateur** | `postgres.zurehijvoununirfrgut` |
 | **Mot de passe** | `24068Supnum` |
+| **Utilisateur (login)** | `24038@supnum.mr` |
+| **Entreprise** | `ministere de tes` |
 
-> **Note :** La configuration est déjà définie dans `back/src/main/resources/application-dev.properties`. Aucune modification n'est nécessaire pour démarrer.
+> **Note :** La configuration est deja definie dans `back/src/main/resources/application-dev.properties`. Aucune modification n'est necessaire pour demarrer.
 
 Pour vérifier la connexion :
 
@@ -130,7 +145,7 @@ psql "postgresql://postgres.zurehijvoununirfrgut:24068Supnum@aws-0-eu-west-1.poo
 
 ### 4.3 Configuration de Keycloak (SSO)
 
-Keycloak est le serveur d'authentification SSO du projet. Il gère les rôles `GLOBAL_ADMIN`, `ORGANIZATION_ADMIN` et `USER`.
+Keycloak est le serveur d'authentification SSO du projet. Il gere les roles `GLOBAL_ADMIN`, `ORGANIZATION_ADMIN` et `USER`.
 
 #### Lancer Keycloak
 
@@ -144,15 +159,15 @@ docker run -d \
   quay.io/keycloak/keycloak:26.1.0 start-dev
 ```
 
-Attendre ~30 secondes, puis vérifier : `curl -s http://localhost:8080/realms/master`
+Attendre ~30 secondes, puis verifier : `curl -s http://localhost:8080/realms/master`
 
-#### Créer le realm, client, roles et utilisateurs
+#### Creer le realm, client, roles et utilisateurs
 
 **Option A : Via l'interface web**
 
-1. Ouvrir `http://localhost:8080/admin` → login `admin` / `admin`
-2. **Realm** : Create Realm → nom : `rae`
-3. **Client** : Clients → Create client avec ces paramètres :
+1. Ouvrir `http://localhost:8080/admin` -> login `admin` / `admin`
+2. **Realm** : Create Realm -> nom : `rae`
+3. **Client** : Clients -> Create client avec ces parametres :
 
 | Champ | Valeur |
 |-------|--------|
@@ -169,23 +184,23 @@ Attendre ~30 secondes, puis vérifier : `curl -s http://localhost:8080/realms/ma
 
 > **Note :** Si la console Keycloak rejette les redirect URIs avec un wildcart `*`, utilisez l'URL exacte `http://localhost:3000/react/login`.
 
-4. **Roles** : Realm Settings → Roles → Create role :
+4. **Roles** : Realm Settings -> Roles -> Create role :
    - `GLOBAL_ADMIN`
    - `ORGANIZATION_ADMIN`
    - `USER`
 
-5. **Utilisateurs** : Users → Add user pour chaque compte, puis onglet **Credentials** et **Role Mappings**
+5. **Utilisateurs** : Users -> Add user pour chaque compte, puis onglet **Credentials** et **Role Mappings**
 
-| Utilisateur | Mot de passe | Rôle |
+| Utilisateur | Mot de passe | Role |
 |-------------|-------------|------|
 | `globaladmin@test.com` | `123456` | `GLOBAL_ADMIN` |
 | `adminorg@test.com` | `Password123!` | `ORGANIZATION_ADMIN` |
 | `user@test.com` | `Password123!` | `USER` |
 
-**Option B : Via l'API (évite le bug UI)**
+**Option B : Via l'API (evite le bug UI)**
 
 ```bash
-# Créer realm + client + roles + utilisateurs en une commande
+# Creer realm + client + roles + utilisateurs en une commande
 TOKEN=$(curl -s -X POST http://localhost:8080/realms/master/protocol/openid-connect/token \
   -d 'client_id=admin-cli&username=admin&password=admin&grant_type=password' | jq -r '.access_token')
 
@@ -248,7 +263,17 @@ Le frontend démarre sur `http://localhost:3000`.
 
 ## 5. Démarrage avec Docker
 
-### Stack complète (recommandé)
+### Prerequis Docker
+
+| Outil | Version requise | Verification |
+|-------|----------------|--------------|
+| **Docker** | 20+ | `docker --version` |
+| **Docker Compose** | v2+ | `docker compose version` |
+
+> **Pas besoin de Docker Hub.** Les images sont construites localement avec `docker compose build`.
+> Aucun compte Docker Hub n'est necessaire.
+
+### Stack complete (recommande)
 
 ```bash
 # Depuis la racine du projet
@@ -266,39 +291,61 @@ Ce fichier orchestre les 3 services :
 ### Commandes utiles
 
 ```bash
-# Voir les logs en temps réel
+# Voir les logs en temps reel
 docker compose -f docker-compose.full.yml logs -f
 
-# Voir les logs d'un service spécifique
+# Voir les logs d'un service specifique
 docker compose -f docker-compose.full.yml logs -f backend
 docker compose -f docker-compose.full.yml logs -f keycloak
 
-# Arrêter tout
+# Arreter tout
 docker compose -f docker-compose.full.yml down
+
+# Arreter et supprimer les volumes (reinitialise les uploads)
+docker compose -f docker-compose.full.yml down -v
 
 # Reconstruire et relancer
 docker compose -f docker-compose.full.yml up --build --force-recreate
 ```
 
-### Ordre de démarrage
+### Ordre de demarrage
 
-Le `docker-compose.full.yml` gère automatiquement l'ordre via `depends_on` :
+Le `docker-compose.full.yml` gere automatiquement l'ordre via `depends_on` :
 
 ```
-Keycloak (healthy) → Backend → Frontend
+Keycloak (healthy) -> Backend -> Frontend
 ```
 
-Le backend attend que Keycloak soit opérationnel avant de démarrer.
+Le backend attend que Keycloak soit operationnel avant de demarrer.
 
 ---
 
 ## 6. Comptes de test
 
-| Utilisateur | Mot de passe | Rôle | Accès |
+### Utilisateurs Keycloak (application web)
+
+| Utilisateur | Mot de passe | Role | Acces |
 |-------------|-------------|------|-------|
-| `globaladmin@test.com` | `123456` | `GLOBAL_ADMIN` | Accès complet |
+| `globaladmin@test.com` | `123456` | `GLOBAL_ADMIN` | Acces complet |
 | `adminorg@test.com` | `Password123!` | `ORGANIZATION_ADMIN` | Gestion de son organisation |
 | `user@test.com` | `Password123!` | `USER` | Consultation uniquement |
+
+### Base de donnees (Supabase)
+
+| Parametre | Valeur |
+|-----------|--------|
+| **Utilisateur** | `24038@supnum.mr` |
+| **Mot de passe** | `24068Supnum` |
+| **Entreprise** | `ministere de tes` |
+| **Host** | `aws-0-eu-west-1.pooler.supabase.com:5432` |
+
+### Keycloak Admin
+
+| Parametre | Valeur |
+|-----------|--------|
+| **Admin** | `admin` |
+| **Mot de passe** | `admin` |
+| **URL** | `http://localhost:8080/admin` |
 
 ---
 

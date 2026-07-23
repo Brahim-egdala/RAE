@@ -43,6 +43,7 @@ services:
     ports:
       - "8600:8600"
     environment:
+      SPRING_PROFILES_ACTIVE: dev
       # Base de donnees Supabase
       SPRING_DATASOURCE_URL: jdbc:postgresql://aws-0-eu-west-1.pooler.supabase.com:5432/postgres
       SPRING_DATASOURCE_USERNAME: postgres.zurehijvoununirfrgut
@@ -52,14 +53,20 @@ services:
       SPRING_JPA_SHOW_SQL: "true"
       SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
       # Keycloak (container -> container via docker network)
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/rae
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/rae
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/rae/protocol/openid-connect/certs
       # Port
       SERVER_PORT: "8600"
+      APP_UPLOAD_DIR: ./uploads
+      APP_KEYCLOAK_JWK_URI: http://keycloak:8080/realms/rae/protocol/openid-connect/certs
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
     depends_on:
       keycloak:
         condition: service_healthy
     networks:
       - rae-network
+    volumes:
+      - uploads-data:/app/uploads
 
   # --- Frontend (React + nginx) ---
   frontend:
@@ -78,3 +85,7 @@ services:
 networks:
   rae-network:
     driver: bridge
+
+# --- Volumes ---
+volumes:
+  uploads-data:

@@ -41,8 +41,10 @@ public class AuthFilter extends OncePerRequestFilter {
 
     private JwtDecoder getDecoder() {
         if (jwtDecoder == null) {
+            String jwkUri = System.getenv().getOrDefault("APP_KEYCLOAK_JWK_URI",
+                "http://localhost:8080/realms/rae/protocol/openid-connect/certs");
             jwtDecoder = NimbusJwtDecoder
-                .withJwkSetUri("http://localhost:8080/realms/rae/protocol/openid-connect/certs")
+                .withJwkSetUri(jwkUri)
                 .build();
         }
         return jwtDecoder;

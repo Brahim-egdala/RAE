@@ -18,16 +18,20 @@ RUN mvn clean package -DskipTests -B
 FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
 
+# Installer gosu pour switch d'utilisateur propre
+RUN apt-get update && apt-get install -y gosu && rm -rf /var/lib/apt/lists/*
+
 # Creer un utilisateur non-root
 RUN groupadd -r rae && useradd -r -g rae rae
 
 # Copier le JAR
 COPY --from=build /app/target/*.jar app.jar
 
-# Propriete
-RUN chown -R rae:rae /app
-USER rae
+# Script d'entree : corrige permissions volume, puis lance app en tant que rae
+RUN printf '#!/bin/sh\nmkdir -p /app/uploads/logos\nchown -R rae:rae /app/uploads\nexec gosu rae java -jar /app/app.jar\n' > /app/entrypoint.sh && chmod +x /app/entrypoint.sh
+
+RUN chown -R rae:rae /app && chmod +x /app/entrypoint.sh
 
 EXPOSE 8600
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["/bin/sh", "/app/entrypoint.sh"]

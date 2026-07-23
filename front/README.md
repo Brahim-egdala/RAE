@@ -104,7 +104,7 @@ Utiliser les comptes de test :
 
 | Role | Email | Mot de passe |
 |------|-------|--------------|
-| Admin Global | `admin@rae.gov.mr` | `Admin123!` |
+| Admin Global | `globaladmin@test.com` | `123456` |
 | Admin Organisation | `adminorg@test.com` | `Password123!` |
 | Utilisateur | `user@test.com` | `Password123!` |
 
@@ -744,7 +744,27 @@ cd react/
 npm run build
 ```
 
-Le build est genere dans `react/dist/` avec le base path `/react/dist/`.
+Le build est genere dans `react/dist/` avec le base path `/react/`.
+
+### Deploiement Docker
+
+Le frontend peut etre construit et lance via Docker. Utiliser le fichier `docker-compose.full.yml` a la racine du projet (inclus Keycloak + Backend + Frontend).
+
+```bash
+# Depuis la racine du projet
+docker compose -f docker-compose.full.yml up --build
+```
+
+> **Pas besoin de Docker Hub.** L'image est construite localement.
+
+Le Dockerfile multi-stage :
+1. **Stage 1** : `node:20-alpine` - Installe les deps et build avec `npm run build`
+2. **Stage 2** : `nginx:alpine` - Sert les fichiers statiques avec proxy vers le backend
+
+Le fichier `nginx.conf` gere :
+- Le routing SPA pour `/react/`
+- Le proxy `/api/` vers le backend:8600
+- Le proxy `/uploads/` vers le backend:8600
 
 ### Integration avec le backend
 

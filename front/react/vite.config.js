@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig(({ command }) => ({
   plugins: [react()],
-  base: command === 'build' ? '/react/dist/' : '/',
+  base: command === 'build' ? '/react/' : '/',
   build: {
     outDir: 'dist',
     assetsDir: 'assets'
