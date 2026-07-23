@@ -118,14 +118,6 @@ http://localhost:8600
 | Admin Organisation | `adminorg@test.com` | `Password123!` |
 | Utilisateur | `user@test.com` | `Password123!` |
 
-### Base de donnees (Supabase)
-
-| Parametre | Valeur |
-|-----------|--------|
-| **Utilisateur** | `24038@supnum.mr` |
-| **Mot de passe** | `24068Supnum` |
-| **Entreprise** | `ministere de tes` |
-
 ---
 
 ## Configuration
