@@ -24,9 +24,12 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_HOSTNAME: localhost
+      KC_DB: dev-file
     command: start-dev
     networks:
       - rae-network
+    volumes:
+        - keycloak-data:/opt/keycloak/data
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080 && echo OK >&3"]
       interval: 10s
@@ -45,9 +48,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: dev
       # Base de donnees Supabase
-      SPRING_DATASOURCE_URL: jdbc:postgresql://aws-0-eu-west-1.pooler.supabase.com:5432/postgres
-      SPRING_DATASOURCE_USERNAME: postgres.zurehijvoununirfrgut
-      SPRING_DATASOURCE_PASSWORD: 24068Supnum
+      SPRING_DATASOURCE_URL: jdbc:postgresql://aws-0-eu-central-1.pooler.supabase.com:5432/postgres
+      SPRING_DATASOURCE_USERNAME: postgres.sjfboqbydafaozapuxem
+      SPRING_DATASOURCE_PASSWORD: wYPnj05IWNX89dtZ
       SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: public
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
       SPRING_JPA_SHOW_SQL: "true"
@@ -89,3 +92,4 @@ networks:
 # --- Volumes ---
 volumes:
   uploads-data:
+  keycloak-data:
