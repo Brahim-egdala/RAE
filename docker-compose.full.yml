@@ -53,8 +53,10 @@ services:
       SPRING_DATASOURCE_PASSWORD: wYPnj05IWNX89dtZ
       SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: public
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_FLYWAY_BASELINE_ON_MIGRATE: "true"
       SPRING_JPA_SHOW_SQL: "true"
       SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
+      
       # Keycloak (container -> container via docker network)
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/rae
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/rae/protocol/openid-connect/certs
